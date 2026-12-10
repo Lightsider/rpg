@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Balance;
+namespace Tests\Balance\Level1;
 
 use App\Domain\Armor\Armor;
 use App\Domain\Armor\ArmorSubtype;

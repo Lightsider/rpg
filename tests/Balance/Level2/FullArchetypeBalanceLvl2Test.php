@@ -48,10 +48,10 @@ class FullArchetypeBalanceLvl2Test extends TestCase
     {
         parent::setUp();
 
-        $bpsConfig = new BlockPenetrationConfig(180, 0.95, 0.20);
+        $bpsConfig = new BlockPenetrationConfig(120, 0.95, 0.20);
         $bps = new BlockPenetrationService($bpsConfig);
 
-        $mdsConfig = new MaxDamageConfig(450, 0.80, 0.20);
+        $mdsConfig = new MaxDamageConfig(300, 0.80, 0.20);
         $mds = new MaxDamageService($mdsConfig);
 
         $combatResolver = new CombatResolver($bps, $mds);
@@ -90,31 +90,33 @@ class FullArchetypeBalanceLvl2Test extends TestCase
     private function createStableGear(bool $isSword): array
     {
         $weapon = new Weapon(
-            id: $isSword ? 1 : 2,
-            name: $isSword ? 'Steadfast Sword' : 'Steadfast Axe',
-            minDamage: 9.0,
-            maxDamage: 11.0,
+            id: $isSword ? 31 : 32,
+            name: $isSword ? 'Steadfast Sword II' : 'Steadfast Axe II',
+            minDamage: 13.5,
+            maxDamage: 16.5,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
             accuracyBonus: 0.0,
-            blockBreakRating: $isSword ? 20 : 60,
+            blockBreakRating: $isSword ? 30 : 90,
             pierceMultiplier: $isSword ? 0.5 : 0.65,
-            maxDamageRating: $isSword ? 75 : 0,
+            maxDamageRating: $isSword ? 113 : 0,
             archetype: WeaponArchetype::STABLE,
-            requiredStrength: 8
+            requiredStrength: 12,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
-                7,
-                'Steadfast Seal',
-                0.6750,
-                0.8250,
+                37,
+                'Steadfast Seal II',
+                1.05,
+                1.2,
                 0.0,
                 0.0,
                 WeaponArchetype::STABLE,
-                8,
-                0
+                12,
+                0,
+                requiredLevel: 2
             );
         }
 
@@ -124,34 +126,36 @@ class FullArchetypeBalanceLvl2Test extends TestCase
     private function createCritGear(bool $isSword): array
     {
         $weapon = new Weapon(
-            id: $isSword ? 3 : 4,
-            name: $isSword ? 'Executioner Sword' : 'Executioner Axe',
-            minDamage: 7.0,
-            maxDamage: 9.0,
+            id: $isSword ? 33 : 34,
+            name: $isSword ? 'Executioner Sword II' : 'Executioner Axe II',
+            minDamage: 10.5,
+            maxDamage: 13.5,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
             accuracyBonus: 0.0,
-            blockBreakRating: $isSword ? 20 : 60,
+            blockBreakRating: $isSword ? 30 : 90,
             pierceMultiplier: $isSword ? 0.5 : 0.65,
-            maxDamageRating: $isSword ? 75 : 0,
-            flatCritBonus: 10.0,
+            maxDamageRating: $isSword ? 113 : 0,
+            flatCritBonus: 15.0,
             critChanceBonus: 5.0,
             archetype: WeaponArchetype::CRIT,
-            requiredStrength: 4,
-            requiredWit: 4
+            requiredStrength: 6,
+            requiredWit: 6,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
-                8,
-                'Executioner Seal',
-                0.5,
-                0.65,
-                0.80,
+                38,
+                'Executioner Seal II',
+                0.75,
+                0.975,
+                1.2,
                 0.7,
                 WeaponArchetype::CRIT,
-                4,
-                4
+                6,
+                6,
+                requiredLevel: 2
             );
         }
 
@@ -161,34 +165,36 @@ class FullArchetypeBalanceLvl2Test extends TestCase
     private function createHybridGear(bool $isSword): array
     {
         $weapon = new Weapon(
-            id: $isSword ? 5 : 6,
-            name: $isSword ? 'Versatile Sword' : 'Versatile Axe',
-            minDamage: 9.0,
-            maxDamage: 11.0,
+            id: $isSword ? 35 : 36,
+            name: $isSword ? 'Versatile Sword II' : 'Versatile Axe II',
+            minDamage: 12.75,
+            maxDamage: 15.75,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
             accuracyBonus: 0.0,
-            blockBreakRating: $isSword ? 20 : 60,
+            blockBreakRating: $isSword ? 30 : 90,
             pierceMultiplier: $isSword ? 0.5 : 0.65,
-            maxDamageRating: $isSword ? 75 : 0,
-            flatCritBonus: 4.5,
+            maxDamageRating: $isSword ? 113 : 0,
+            flatCritBonus: 6.75,
             critChanceBonus: 3.0,
             archetype: WeaponArchetype::HYBRID,
-            requiredStrength: 6,
-            requiredWit: 2
+            requiredStrength: 9,
+            requiredWit: 3,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
-                9,
-                'Versatile Seal',
-                0.7,
-                0.85,
-                0.4,
+                39,
+                'Versatile Seal II',
+                0.975,
+                1.05,
+                0.6,
                 0.6,
                 WeaponArchetype::HYBRID,
-                6,
-                2
+                9,
+                3,
+                requiredLevel: 2
             );
         }
 
@@ -198,30 +204,30 @@ class FullArchetypeBalanceLvl2Test extends TestCase
     private function createTankArmor(): array
     {
         return [
-            new Armor(10, 'Guardian Helmet', 6.0, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
-            new Armor(11, 'Guardian Chestplate', 6.0, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
-            new Armor(12, 'Guardian Boots', 6.0, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
-            new Armor(13, 'Guardian Gauntlets', 6.0, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
+            new Armor(40, 'Guardian Helmet II', 9.0, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(41, 'Guardian Chestplate II', 9.0, 0.0, ArmorSubtype::BODY, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(42, 'Guardian Boots II', 9.0, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(43, 'Guardian Gauntlets II', 9.0, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 12, requiredLevel: 2),
         ];
     }
 
     private function createDodgeArmor(): array
     {
         return [
-            new Armor(14, 'Shadow Helmet', 0.0, 12.0, ArmorSubtype::HELMET, 0, 0, 4, 4),
-            new Armor(15, 'Shadow Chestplate', 0.0, 12.0, ArmorSubtype::BODY, 0, 0, 4, 4),
-            new Armor(16, 'Shadow Boots', 0.0, 12.0, ArmorSubtype::BOOTS, 0, 0, 4, 4),
-            new Armor(17, 'Shadow Gauntlets', 0.0, 12.0, ArmorSubtype::GLOVES, 0, 0, 4, 4),
+            new Armor(44, 'Shadow Helmet II', 0.0, 12.0, ArmorSubtype::HELMET, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(45, 'Shadow Chestplate II', 0.0, 12.0, ArmorSubtype::BODY, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(46, 'Shadow Boots II', 0.0, 12.0, ArmorSubtype::BOOTS, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(47, 'Shadow Gauntlets II', 0.0, 12.0, ArmorSubtype::GLOVES, 0, 0, 6, 6, requiredLevel: 2),
         ];
     }
 
     private function createUniArmor(): array
     {
         return [
-            new Armor(18, 'Balanced Helmet', 4.0, 2.5, ArmorSubtype::HELMET, 0, 0, 2, 6),
-            new Armor(19, 'Balanced Chestplate', 4.0, 2.5, ArmorSubtype::BODY, 0, 0, 2, 6),
-            new Armor(20, 'Balanced Boots', 4.0, 2.5, ArmorSubtype::BOOTS, 0, 0, 2, 6),
-            new Armor(21, 'Balanced Gauntlets', 4.0, 2.5, ArmorSubtype::GLOVES, 0, 0, 2, 6),
+            new Armor(48, 'Balanced Helmet II', 6.0, 2.5, ArmorSubtype::HELMET, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(49, 'Balanced Chestplate II', 6.0, 2.5, ArmorSubtype::BODY, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(50, 'Balanced Boots II', 6.0, 2.5, ArmorSubtype::BOOTS, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(51, 'Balanced Gauntlets II', 6.0, 2.5, ArmorSubtype::GLOVES, 0, 0, 3, 9, requiredLevel: 2),
         ];
     }
 
@@ -260,7 +266,8 @@ class FullArchetypeBalanceLvl2Test extends TestCase
             currentActionPoints: 3,
             attackPointsUsed: 0,
             x: $id === 1 ? 0 : 1, // Adjacent on X
-            y: 0
+            y: 0,
+            level: 2
         );
 
         $char->initializeAdArmor();

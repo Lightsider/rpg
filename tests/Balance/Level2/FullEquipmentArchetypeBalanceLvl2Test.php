@@ -57,10 +57,10 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     {
         parent::setUp();
 
-        $bpsConfig = new BlockPenetrationConfig(180, 0.95, 0.20);
+        $bpsConfig = new BlockPenetrationConfig(120, 0.95, 0.20);
         $bps = new BlockPenetrationService($bpsConfig);
 
-        $mdsConfig = new MaxDamageConfig(450, 0.80, 0.20);
+        $mdsConfig = new MaxDamageConfig(300, 0.80, 0.20);
         $mds = new MaxDamageService($mdsConfig);
 
         $combatResolver = new CombatResolver($bps, $mds);
@@ -89,11 +89,11 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     private function getStats(string $archetype): array
     {
         return match ($archetype) {
-            'STABLE', 'TANK' => ['str' => 8, 'agi' => 0, 'con' => 8, 'wit' => 0],
-            'CRIT' => ['str' => 4, 'agi' => 0, 'con' => 8, 'wit' => 4],
-            'DODGE' => ['str' => 8, 'agi' => 4, 'con' => 4, 'wit' => 0],
-            'HYBRID' => ['str' => 6, 'agi' => 0, 'con' => 8, 'wit' => 2],
-            'UNI' => ['str' => 8, 'agi' => 2, 'con' => 6, 'wit' => 0],
+            'STABLE', 'TANK' => ['str' => 12, 'agi' => 0, 'con' => 12, 'wit' => 0],
+            'CRIT' => ['str' => 6, 'agi' => 0, 'con' => 12, 'wit' => 6],
+            'DODGE' => ['str' => 12, 'agi' => 6, 'con' => 6, 'wit' => 0],
+            'HYBRID' => ['str' => 9, 'agi' => 0, 'con' => 12, 'wit' => 3],
+            'UNI' => ['str' => 12, 'agi' => 3, 'con' => 9, 'wit' => 0],
         };
     }
 
@@ -106,38 +106,40 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
         $isSword = str_contains($base, 'SWORD');
         $is2H = $base === '2H_AXE';
         $isDagger = $base === 'DAGGER';
-        $min = 9.0;
-        $max = 11.0;
+        $min = 13.5;
+        $max = 16.5;
         if ($isDagger) {
-            $min = 4.5;
-            $max = 5.5;
+            $min = 6.75;
+            $max = 8.25;
         } elseif ($is2H) {
-            $min = 11.7;
-            $max = 14.3;
+            $min = 17.55;
+            $max = 21.45;
         }
 
         $weapon = new Weapon(
             id: rand(1000, 9000),
-            name: "Stable $base",
+            name: "Stable $base II",
             minDamage: $min,
             maxDamage: $max,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
-            blockBreakRating: $is2H ? 120 : ($isSword ? 20 : 60),
+            blockBreakRating: $is2H ? 180 : ($isSword ? 30 : 90),
             pierceMultiplier: $isSword ? 0.5 : ($is2H ? 0.75 : 0.65),
-            maxDamageRating: ($isSword || $is2H) ? 75 : 0,
+            maxDamageRating: ($isSword || $is2H) ? 113 : 0,
             archetype: WeaponArchetype::STABLE,
-            isTwoHanded: $is2H
+            isTwoHanded: $is2H,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
                 id: rand(10000, 90000),
-                name: "Stable Seal",
-                minDamage: 0.7,
-                maxDamage: 0.8,
+                name: "Stable Seal II",
+                minDamage: 1.05,
+                maxDamage: 1.2,
                 archetype: WeaponArchetype::STABLE,
-                requiredStrength: 4
+                requiredStrength: 12,
+                requiredLevel: 2
             );
         }
         return ['weapon' => $weapon, 'seals' => $seals];
@@ -148,45 +150,47 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
         $isSword = str_contains($base, 'SWORD');
         $is2H = $base === '2H_AXE';
         $isDagger = $base === 'DAGGER';
-        $min = 7.0;
-        $max = 9.0;
-        $flat = 10.0;
+        $min = 10.5;
+        $max = 13.5;
+        $flat = 15.0;
         if ($isDagger) {
-            $min = 3.5;
-            $max = 4.5;
-            $flat = 5.0;
+            $min = 5.25;
+            $max = 6.75;
+            $flat = 7.5;
         } elseif ($is2H) {
-            $min = 9.1;
-            $max = 11.7;
-            $flat = 13.0;
+            $min = 13.65;
+            $max = 17.55;
+            $flat = 19.5;
         }
 
         $weapon = new Weapon(
             id: rand(1000, 9000),
-            name: "Crit $base",
+            name: "Crit $base II",
             minDamage: $min,
             maxDamage: $max,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
-            blockBreakRating: $is2H ? 120 : ($isSword ? 20 : 60),
+            blockBreakRating: $is2H ? 180 : ($isSword ? 30 : 90),
             pierceMultiplier: $isSword ? 0.5 : ($is2H ? 0.75 : 0.65),
             archetype: WeaponArchetype::CRIT,
             flatCritBonus: $flat,
-            maxDamageRating: ($isSword || $is2H) ? 75 : 0,
+            maxDamageRating: ($isSword || $is2H) ? 113 : 0,
             critChanceBonus: 5.0,
-            isTwoHanded: $is2H
+            isTwoHanded: $is2H,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
                 id: rand(10000, 90000),
-                name: "Crit Seal",
-                minDamage: 0.5,
-                maxDamage: 0.65,
-                flatCritBonus: 0.8,
+                name: "Crit Seal II",
+                minDamage: 0.75,
+                maxDamage: 0.975,
+                flatCritBonus: 1.2,
                 critChanceBonus: 0.7,
                 archetype: WeaponArchetype::CRIT,
-                requiredStrength: 4
+                requiredStrength: 6,
+                requiredLevel: 2
             );
         }
         return ['weapon' => $weapon, 'seals' => $seals];
@@ -197,45 +201,47 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
         $isSword = str_contains($base, 'SWORD');
         $is2H = $base === '2H_AXE';
         $isDagger = $base === 'DAGGER';
-        $min = 8.5;
-        $max = 10.5;
-        $flat = 4.5;
+        $min = 12.75;
+        $max = 15.75;
+        $flat = 6.75;
         if ($isDagger) {
-            $min = 4.25;
-            $max = 5.25;
-            $flat = 2.25;
+            $min = 6.375;
+            $max = 7.875;
+            $flat = 3.375;
         } elseif ($is2H) {
-            $min = 11.05;
-            $max = 13.65;
-            $flat = 5.5;
+            $min = 16.575;
+            $max = 20.475;
+            $flat = 8.25;
         }
 
         $weapon = new Weapon(
             id: rand(1000, 9000),
-            name: "Hybrid $base",
+            name: "Hybrid $base II",
             minDamage: $min,
             maxDamage: $max,
             damageType: $isSword ? DamageType::SLASHING : DamageType::CHOPPING,
-            blockBreakRating: $is2H ? 120 : ($isSword ? 20 : 60),
+            blockBreakRating: $is2H ? 180 : ($isSword ? 30 : 90),
             pierceMultiplier: $isSword ? 0.5 : ($is2H ? 0.75 : 0.65),
             archetype: WeaponArchetype::HYBRID,
             flatCritBonus: $flat,
             critChanceBonus: 3.0,
-            maxDamageRating: ($isSword || $is2H) ? 75 : 0,
-            isTwoHanded: $is2H
+            maxDamageRating: ($isSword || $is2H) ? 113 : 0,
+            isTwoHanded: $is2H,
+            requiredLevel: 2
         );
 
         $seals = [];
         for ($i = 0; $i < 4; $i++) {
             $seals[] = new Seal(
                 id: rand(10000, 90000),
-                name: "Hybrid Seal",
-                minDamage: 0.65,
-                maxDamage: 0.7,
-                flatCritBonus: 0.4,
+                name: "Hybrid Seal II",
+                minDamage: 0.975,
+                maxDamage: 1.05,
+                flatCritBonus: 0.6,
                 critChanceBonus: 0.6,
                 archetype: WeaponArchetype::HYBRID,
-                requiredStrength: 6
+                requiredStrength: 9,
+                requiredLevel: 2
             );
         }
         return ['weapon' => $weapon, 'seals' => $seals];
@@ -244,16 +250,16 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     private function createTankDefense(string $offhandBase): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Tank Helm', 6.0, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Chest', 6.0, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Legs', 6.0, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Arms', 6.0, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Helm II', 9.0, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Tank Chest II', 9.0, 0.0, ArmorSubtype::BODY, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Tank Legs II', 9.0, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 12, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Tank Arms II', 9.0, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 12, requiredLevel: 2),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = new Dagger(rand(1000, 9000), 'Dagger II', 5.25, 6.75, blockBreakRating: 30, parryRating: 8, requiredLevel: 2);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Tank Shield', 40, 0.10, 0, 2.0, 0.0);
+            $offhand = new Shield(rand(1000, 9000), 'Tank Shield II', 60, 0.10, 0, 3.0, 0.0, requiredLevel: 2);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -261,16 +267,16 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     private function createDodgeDefense(string $offhandBase): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Dodge Helm', 0.0, 12.0, ArmorSubtype::HELMET, 0, 0, 4, 4),
-            new Armor(rand(100, 900), 'Dodge Chest', 0.0, 12.0, ArmorSubtype::BODY, 0, 0, 4, 4),
-            new Armor(rand(100, 900), 'Dodge Legs', 0.0, 12.0, ArmorSubtype::BOOTS, 0, 0, 4, 4),
-            new Armor(rand(100, 900), 'Dodge Arms', 0.0, 12.0, ArmorSubtype::GLOVES, 0, 0, 4, 4),
+            new Armor(rand(100, 900), 'Dodge Helm II', 0.0, 12.0, ArmorSubtype::HELMET, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Dodge Chest II', 0.0, 12.0, ArmorSubtype::BODY, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Dodge Legs II', 0.0, 12.0, ArmorSubtype::BOOTS, 0, 0, 6, 6, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Dodge Arms II', 0.0, 12.0, ArmorSubtype::GLOVES, 0, 0, 6, 6, requiredLevel: 2),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = new Dagger(rand(1000, 9000), 'Dagger II', 5.25, 6.75, blockBreakRating: 30, parryRating: 8, requiredLevel: 2);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Dodge Shield', 40, 0.10, 0, 0.0, 5.0);
+            $offhand = new Shield(rand(1000, 9000), 'Dodge Shield II', 60, 0.10, 0, 0.0, 5.0, requiredLevel: 2);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -278,16 +284,16 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     private function createUniDefense(string $offhandBase): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Uni Helm', 4.0, 2.5, ArmorSubtype::HELMET, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Chest', 4.0, 2.5, ArmorSubtype::BODY, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Legs', 4.0, 2.5, ArmorSubtype::BOOTS, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Arms', 4.0, 2.5, ArmorSubtype::GLOVES, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Helm II', 6.0, 2.5, ArmorSubtype::HELMET, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Uni Chest II', 6.0, 2.5, ArmorSubtype::BODY, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Uni Legs II', 6.0, 2.5, ArmorSubtype::BOOTS, 0, 0, 3, 9, requiredLevel: 2),
+            new Armor(rand(100, 900), 'Uni Arms II', 6.0, 2.5, ArmorSubtype::GLOVES, 0, 0, 3, 9, requiredLevel: 2),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = new Dagger(rand(1000, 9000), 'Dagger II', 5.25, 6.75, blockBreakRating: 30, parryRating: 8, requiredLevel: 2);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Uni Shield', 40, 0.10, 0, 1, 1.5);
+            $offhand = new Shield(rand(1000, 9000), 'Uni Shield II', 60, 0.10, 0, 1.5, 1.5, requiredLevel: 2);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -355,7 +361,8 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
             currentActionPoints: 3,
             attackPointsUsed: 0,
             x: $id === 1 ? 0 : 1,
-            y: 0
+            y: 0,
+            level: 2
         );
 
         // Apply equipment HP bonuses (e.g. Shield +10% max HP)

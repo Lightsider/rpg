@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Balance;
+namespace Tests\Balance\Level1;
 
 use App\Domain\Battle\BlockPenetration\BlockPenetrationConfig;
 use App\Domain\Battle\BlockPenetration\BlockPenetrationService;
