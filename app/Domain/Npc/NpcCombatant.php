@@ -316,8 +316,10 @@ class NpcCombatant implements Combatant, \JsonSerializable
 
     public function calculateDodgeChance(?TargetZone $zone = null): float
     {
-        $baseDodge = CombatFormulas::dodgeChance($this->agility);
-        return $baseDodge + $this->getArmorDodgeBonus($zone);
+        $k = CombatFormulas::ratingK(CombatFormulas::DODGE_RATING_K, $this->level);
+        $rating = CombatFormulas::dodgeRating($this->agility, $this->level)
+            + CombatFormulas::armorDodgeRating($this->equipment, $this->level, $zone);
+        return CombatFormulas::ratingToChance($rating, $k);
     }
 
     public function calculateParryChance(): float
@@ -326,15 +328,15 @@ class NpcCombatant implements Combatant, \JsonSerializable
         if ($rating <= 0) {
             return 0.0;
         }
-        return (float) round($rating / ($rating + 120), 4);
+        $effectiveK = CombatFormulas::ratingK(CombatFormulas::PARRY_RATING_K, $this->level);
+        return (float) round(CombatFormulas::ratingToChance($rating, $effectiveK), 4);
     }
 
     public function calculateCritChance(): float
     {
-        $baseCritChance = CombatFormulas::critChance($this->wit);
-        $baseCritChance += $this->getWeaponCritChanceBonus();
-        $baseCritChance += $this->getSealsCritChanceBonus();
-        return $baseCritChance;
+        $k = CombatFormulas::ratingK(CombatFormulas::CRIT_RATING_K, $this->level);
+        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment);
+        return CombatFormulas::ratingToChance($rating, $k);
     }
 
     public function calculateCritFlatBonus(): float

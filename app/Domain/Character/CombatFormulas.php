@@ -4,11 +4,24 @@ declare(strict_types=1);
 
 namespace App\Domain\Character;
 
+use App\Domain\Armor\Armor;
+use App\Domain\Armor\ArmorSubtype;
+use App\Domain\Armor\Shield;
+use App\Domain\Battle\TargetZone;
+use App\Domain\Equipment\Equipment;
+use App\Domain\Equipment\EquipmentSlot;
+use App\Domain\Seal\Seal;
+use App\Domain\Weapon\Weapon;
+
 /**
  * Centralized combat/stat formulas for character-derived calculations.
  */
 class CombatFormulas
 {
+    public const float DODGE_RATING_K = 150.0;
+    public const float CRIT_RATING_K = 150.0;
+    public const float PARRY_RATING_K = 120.0;
+
     private const float DODGE_CHANCE_PER_AGILITY = 0.07;
     private const float CRIT_CHANCE_PER_WIT = 0.05;
     private const float CRIT_FLAT_BONUS_PER_WIT = 0.4;
@@ -22,14 +35,99 @@ class CombatFormulas
 
     public static function dodgeChance(int $agility, int $level = 1): float
     {
-        $levelMultiplier = 1.0 + (($level - 1) * 0.5);
-        return $agility * (self::DODGE_CHANCE_PER_AGILITY / $levelMultiplier);
+        return $agility * (self::DODGE_CHANCE_PER_AGILITY / self::levelMultiplier($level));
     }
 
     public static function critChance(int $wit, int $level = 1): float
     {
-        $levelMultiplier = 1.0 + (($level - 1) * 0.5);
-        return $wit * (self::CRIT_CHANCE_PER_WIT / $levelMultiplier);
+        return $wit * (self::CRIT_CHANCE_PER_WIT / self::levelMultiplier($level));
+    }
+
+    public static function ratingK(float $baseK, int $level): float
+    {
+        return $baseK * self::levelMultiplier($level);
+    }
+
+    /** Convert a chance contribution into rating so same-tier sources retain their current chance. */
+    public static function chanceToRating(float $chance, float $k): float
+    {
+        $chance = min(0.999999, max(0.0, $chance));
+        return $chance === 0.0 ? 0.0 : ($chance * $k) / (1.0 - $chance);
+    }
+
+    public static function ratingToChance(float $rating, float $k): float
+    {
+        if ($rating <= 0.0) {
+            return 0.0;
+        }
+
+        return $rating / ($rating + $k);
+    }
+
+    public static function dodgeRating(int $agility, int $level): float
+    {
+        $k = self::ratingK(self::DODGE_RATING_K, $level);
+        return self::chanceToRating(self::dodgeChance($agility, $level), $k);
+    }
+
+    public static function armorDodgeRating(Equipment $equipment, int $level, ?TargetZone $zone): float
+    {
+        $rating = 0.0;
+        $slots = [
+            EquipmentSlot::HELMET,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::GLOVES,
+            EquipmentSlot::OFF_HAND,
+        ];
+
+        foreach ($slots as $slot) {
+            $item = $equipment->getItem($slot);
+            if (!$item instanceof Armor || $item->getDodgeBonus() <= 0.0) {
+                continue;
+            }
+
+            $multiplier = $item instanceof Shield || $zone === null ? 1.0 : match ($zone) {
+                TargetZone::HEAD => $item->getSubtype() === ArmorSubtype::HELMET ? 1.0 : 0.0,
+                TargetZone::TORSO => $item->getSubtype() === ArmorSubtype::BODY ? 1.0 : 0.0,
+                TargetZone::LEFT_ARM, TargetZone::RIGHT_ARM => in_array($item->getSubtype(), [ArmorSubtype::BODY, ArmorSubtype::GLOVES], true) ? 0.5 : 0.0,
+                TargetZone::LEGS => $item->getSubtype() === ArmorSubtype::BOOTS ? 1.0 : 0.0,
+                default => 0.0,
+            };
+
+            $itemChance = ($item->getDodgeBonus() / 100) * $multiplier;
+            $itemK = self::ratingK(self::DODGE_RATING_K, $item->getRequiredLevel());
+            $rating += self::chanceToRating($itemChance, $itemK);
+        }
+
+        return $rating;
+    }
+
+    public static function critRating(int $wit, int $level, Equipment $equipment): float
+    {
+        $k = self::ratingK(self::CRIT_RATING_K, $level);
+        $rating = self::chanceToRating(self::critChance($wit, $level), $k);
+
+        foreach ($equipment->getAllEquipped() as $item) {
+            $chanceBonus = match (true) {
+                $item instanceof Weapon, $item instanceof Seal => $item->getCritChanceBonus() / 100,
+                default => 0.0,
+            };
+
+            if ($chanceBonus <= 0.0) {
+                continue;
+            }
+
+            $itemK = self::ratingK(self::CRIT_RATING_K, $item->getRequiredLevel());
+            $rating += self::chanceToRating($chanceBonus, $itemK);
+        }
+
+        return $rating;
+    }
+
+    private static function levelMultiplier(int $level): float
+    {
+        return 1.0 + (max(1, $level) - 1) * 0.5;
     }
 
     public static function critFlatBonus(int $wit): float

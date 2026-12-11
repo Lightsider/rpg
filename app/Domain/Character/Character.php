@@ -449,8 +449,10 @@ class Character implements Combatant, \JsonSerializable
 
     public function calculateDodgeChance(?TargetZone $zone = null): float
     {
-        $baseDodge = CombatFormulas::dodgeChance($this->agility, $this->level);
-        return $baseDodge + $this->getArmorDodgeBonus($zone);
+        $k = CombatFormulas::ratingK(CombatFormulas::DODGE_RATING_K, $this->level);
+        $rating = CombatFormulas::dodgeRating($this->agility, $this->level)
+            + CombatFormulas::armorDodgeRating($this->equipment, $this->level, $zone);
+        return CombatFormulas::ratingToChance($rating, $k);
     }
 
     public function calculateParryChance(): float
@@ -460,11 +462,8 @@ class Character implements Combatant, \JsonSerializable
             return 0.0;
         }
 
-        // Standard rating-to-chance formula (rating / (rating + K))
-        // 22 rating with base K=120 gives ~15.4%
-        $levelMultiplier = 1.0 + (($this->level - 1) * 0.5);
-        $effectiveK = (int) round(120 * $levelMultiplier);
-        return (float) round($rating / ($rating + $effectiveK), 4);
+        $effectiveK = CombatFormulas::ratingK(CombatFormulas::PARRY_RATING_K, $this->level);
+        return (float) round(CombatFormulas::ratingToChance($rating, $effectiveK), 4);
     }
 
     public function getArmorDodgeBonus(?TargetZone $zone = null): float
@@ -529,11 +528,9 @@ class Character implements Combatant, \JsonSerializable
 
     public function calculateCritChance(): float
     {
-        $baseCritChance = CombatFormulas::critChance($this->wit, $this->level);
-        $baseCritChance += $this->getWeaponCritChanceBonus();
-        $baseCritChance += $this->getSealsCritChanceBonus();
-
-        return $baseCritChance;
+        $k = CombatFormulas::ratingK(CombatFormulas::CRIT_RATING_K, $this->level);
+        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment);
+        return CombatFormulas::ratingToChance($rating, $k);
     }
 
     public function getWeaponCritChanceBonus(): float

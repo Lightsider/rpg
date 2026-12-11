@@ -59,6 +59,32 @@ class PseudoRandomServiceTest extends TestCase
         $this->assertEqualsWithDelta($baseChance, $finalChance, 0.0001);
     }
 
+    public function test_illustrative_calibration_chances_remain_base_chances_before_streak_adjustment(): void
+    {
+        $service = $this->makeService();
+        // These are illustrative PRNG inputs, not the current character chance values.
+        $calibrationExamples = [0.15, 0.13, 0.15];
+
+        foreach ($calibrationExamples as $baseChance) {
+            $this->assertEqualsWithDelta(
+                $baseChance,
+                $service->calculateFinalChance($baseChance, 0, 0),
+                0.0001,
+            );
+        }
+    }
+
+    public function test_streak_adjustment_changes_final_chance_without_changing_the_base_chance(): void
+    {
+        $service = $this->makeService(upBonusFactor: 0.1);
+        $baseChance = 0.15;
+
+        $finalChance = $service->calculateFinalChance($baseChance, 1, 0);
+
+        $this->assertEqualsWithDelta(0.15, $baseChance, 0.0001);
+        $this->assertEqualsWithDelta(0.165, $finalChance, 0.0001);
+    }
+
     public function test_one_failure_increases_chance_by_ten_percent(): void
     {
         $service = $this->makeService(upBonusFactor: 0.1);
