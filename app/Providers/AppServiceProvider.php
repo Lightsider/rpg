@@ -6,8 +6,14 @@ namespace App\Providers;
 
 use App\Domain\Battle\BlockPenetration\BlockPenetrationConfig;
 use App\Domain\Battle\BlockPenetration\BlockPenetrationService;
+use App\Domain\Battle\CombatResolver;
 use App\Domain\Battle\MaxDamage\MaxDamageConfig;
 use App\Domain\Battle\MaxDamage\MaxDamageService;
+use App\Domain\Battle\PseudoRandom\PseudoRandomConfig;
+use App\Domain\Battle\PseudoRandom\PseudoRandomService;
+use App\Domain\Battle\Rng\DefaultRandomGenerator;
+use App\Domain\Battle\Rng\RandomGeneratorInterface;
+use App\Domain\Character\CombatRatingConfig;
 use App\Domain\Battle\MovementResolverInterface;
 use App\Domain\Battle\Rewards\BattleRewardsConfig;
 use App\Application\Contracts\EventDispatcherInterface;
@@ -168,26 +174,58 @@ class AppServiceProvider extends ServiceProvider
             return new \App\Domain\Equipment\EquipmentService(is_array($slots) ? $slots : []);
         });
 
-        // BlockPenetrationService is a singleton because it carries per-battle
-        // state (failure counters) that must survive across the same request.
-        $this->app->singleton(BlockPenetrationService::class, function () {
+        $this->app->singleton(RandomGeneratorInterface::class, fn() => new DefaultRandomGenerator());
+
+        $this->app->singleton(BlockPenetrationService::class, function ($app) {
+            $config = $app->make('config');
             return new BlockPenetrationService(
                 new BlockPenetrationConfig(
-                    k: (int) config('combat.block_penetration.k', 120),
-                    maxFinalChance: (float) config('combat.block_penetration.max_final_chance', 0.95),
-                    prngScale: (float) config('combat.block_penetration.prng_scale', 0.3),
-                )
+                    k: (int) $config->get('combat.block_penetration.k', 120),
+                    minFinalChance: (float) $config->get('combat.block_penetration.min_final_chance', 0.0),
+                    maxFinalChance: (float) $config->get('combat.block_penetration.max_final_chance', 0.80),
+                    upBonusFactor: (float) $config->get('combat.block_penetration.up_bonus_factor', 0.1),
+                    downPenaltyFactor: (float) $config->get('combat.block_penetration.down_penalty_factor', 0.05),
+                    debug: (bool) $config->get('combat.block_penetration.debug', false),
+                ),
+                $app->make(RandomGeneratorInterface::class),
             );
         });
 
-        $this->app->singleton(MaxDamageService::class, function () {
+        $this->app->singleton(MaxDamageService::class, function ($app) {
+            $config = $app->make('config');
             return new MaxDamageService(
                 new MaxDamageConfig(
-                    k: (int) config('combat.max_damage.k', 300),
-                    maxFinalChance: (float) config('combat.max_damage.max_final_chance', 0.80),
-                    prngScale: (float) config('combat.max_damage.prng_scale', 0.25),
-                    debug: (bool) config('combat.max_damage.debug', false),
-                )
+                    k: (int) $config->get('combat.max_damage.k', 300),
+                    maxFinalChance: (float) $config->get('combat.max_damage.max_final_chance', 0.80),
+                    upBonusFactor: (float) $config->get('combat.max_damage.up_bonus_factor', 0.1),
+                    downPenaltyFactor: (float) $config->get('combat.max_damage.down_penalty_factor', 0.05),
+                    debug: (bool) $config->get('combat.max_damage.debug', false),
+                ),
+                $app->make(RandomGeneratorInterface::class),
+            );
+        });
+
+        $this->app->singleton(CombatResolver::class, function ($app) {
+            $config = $app->make('config');
+            $rng = $app->make(RandomGeneratorInterface::class);
+
+            return new CombatResolver(
+                blockPenetrationService: $app->make(BlockPenetrationService::class),
+                maxDamageService: $app->make(MaxDamageService::class),
+                dodgePRNG: new PseudoRandomService(
+                    PseudoRandomConfig::fromArray($config->get('combat.dodge', [])),
+                    $rng,
+                ),
+                critPRNG: new PseudoRandomService(
+                    PseudoRandomConfig::fromArray($config->get('combat.critical_hit', [])),
+                    $rng,
+                ),
+                parryPRNG: new PseudoRandomService(
+                    PseudoRandomConfig::fromArray($config->get('combat.parry', [])),
+                    $rng,
+                ),
+                rng: $rng,
+                ratingConfig: CombatRatingConfig::fromArray($config->get('combat', [])),
             );
         });
 

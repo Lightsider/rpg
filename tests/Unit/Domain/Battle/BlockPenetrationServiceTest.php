@@ -20,12 +20,17 @@ class BlockPenetrationServiceTest extends TestCase
 
     private function makeService(
         int $k = 120,
-        float $maxFinalChance = 0.95,
+        float $maxFinalChance = 0.80,
         float $upBonus = 0.1,
         float $downPenalty = 0.05,
     ): BlockPenetrationService {
         return new BlockPenetrationService(
-            new BlockPenetrationConfig($k, $maxFinalChance, $upBonus, $downPenalty)
+            new BlockPenetrationConfig(
+                k: $k,
+                maxFinalChance: $maxFinalChance,
+                upBonusFactor: $upBonus,
+                downPenaltyFactor: $downPenalty,
+            )
         );
     }
 
@@ -149,12 +154,23 @@ class BlockPenetrationServiceTest extends TestCase
             $service->checkBlockBreak($attacker, $defender, 100);
         }
 
-        // maxFinalChance = 0.95
-        $lowRollService = $this->makeServiceWithFixedRoll(roll: 0.94);
+        // maxFinalChance = 0.80
+        $lowRollService = $this->makeServiceWithFixedRoll(roll: 0.79);
         $this->assertTrue($lowRollService->checkBlockBreak($attacker, $defender, 100)->penetrated);
         
-        $highRollService = $this->makeServiceWithFixedRoll(roll: 0.96);
+        $highRollService = $this->makeServiceWithFixedRoll(roll: 0.81);
         $this->assertFalse($highRollService->checkBlockBreak($attacker, $defender, 100)->penetrated);
+    }
+
+    public function test_zero_effective_rating_has_zero_penetration_chance(): void
+    {
+        $service = $this->makeServiceWithFixedRoll(roll: 0.0);
+        $attacker = $this->makeCharacter(1, blockBreakRating: 0);
+        $defender = $this->makeCharacter(2, blockBreakRating: 0);
+
+        $result = $service->checkBlockBreak($attacker, $defender, 100);
+
+        $this->assertFalse($result->penetrated);
     }
 
     // -------------------------------------------------------------------------

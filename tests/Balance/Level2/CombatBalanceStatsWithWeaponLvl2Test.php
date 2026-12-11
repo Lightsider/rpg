@@ -131,13 +131,9 @@ class CombatBalanceStatsWithWeaponLvl2Test extends TestCase
     {
         parent::setUp();
 
-        $bpsConfig = new BlockPenetrationConfig(180, 0.95, 0.20);
-        $bps = new BlockPenetrationService($bpsConfig);
-
-        $mdsConfig = new MaxDamageConfig(450, 0.80, 0.20);
-        $mds = new MaxDamageService($mdsConfig);
-
-        $combatResolver = new CombatResolver($bps, $mds);
+        $bps = app(BlockPenetrationService::class);
+        $mds = app(MaxDamageService::class);
+        $combatResolver = app(CombatResolver::class);
 
         $repoMock = $this->createMock(BattleRepositoryInterface::class);
         $movementResolver = $this->createMock(MovementResolver::class);

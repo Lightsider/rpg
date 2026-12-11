@@ -416,17 +416,16 @@ class RoundResolver implements RoundResolverInterface
             $battle->setRewards($rewards);
         }
 
-        // Reset block-penetration and max-damage counters when combat ends
         if ($battle->isFinished()) {
-
-            // Restore HP to max and reset streaks after battle ends (players only)
+            // Streaks belong to one battle and must reset for players and NPCs.
             foreach ($participants as $participant) {
+                $participant->resetAllStreaks();
+
                 if ($participant->isNpc()) {
                     continue;
                 }
                 $participant->restoreHp();
                 $participant->initializeAdArmor();
-                $participant->resetAllStreaks();
                 $participant->resetEffectiveness();
             }
 

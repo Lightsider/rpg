@@ -8,6 +8,7 @@ use App\Domain\Battle\Combatant;
 use App\Domain\Battle\Rng\RandomGeneratorInterface;
 use App\Domain\Battle\TargetZone;
 use App\Domain\Character\CombatFormulas;
+use App\Domain\Character\CombatRatingConfig;
 use App\Domain\Equipment\Equipment;
 use App\Domain\Equipment\EquipmentSlot;
 use App\Domain\Weapon\Weapon;
@@ -314,28 +315,30 @@ class NpcCombatant implements Combatant, \JsonSerializable
         $this->wit = $wit;
     }
 
-    public function calculateDodgeChance(?TargetZone $zone = null): float
+    public function calculateDodgeChance(?TargetZone $zone = null, ?CombatRatingConfig $ratingConfig = null): float
     {
-        $k = CombatFormulas::ratingK(CombatFormulas::DODGE_RATING_K, $this->level);
-        $rating = CombatFormulas::dodgeRating($this->agility, $this->level)
-            + CombatFormulas::armorDodgeRating($this->equipment, $this->level, $zone);
+        $baseK = $ratingConfig?->dodgeK ?? CombatFormulas::DODGE_RATING_K;
+        $k = CombatFormulas::ratingK($baseK, $this->level);
+        $rating = CombatFormulas::dodgeRating($this->agility, $this->level, $baseK)
+            + CombatFormulas::armorDodgeRating($this->equipment, $this->level, $zone, $baseK);
         return CombatFormulas::ratingToChance($rating, $k);
     }
 
-    public function calculateParryChance(): float
+    public function calculateParryChance(?CombatRatingConfig $ratingConfig = null): float
     {
         $rating = $this->getParryRating();
         if ($rating <= 0) {
             return 0.0;
         }
-        $effectiveK = CombatFormulas::ratingK(CombatFormulas::PARRY_RATING_K, $this->level);
+        $effectiveK = CombatFormulas::ratingK($ratingConfig?->parryK ?? CombatFormulas::PARRY_RATING_K, $this->level);
         return (float) round(CombatFormulas::ratingToChance($rating, $effectiveK), 4);
     }
 
-    public function calculateCritChance(): float
+    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null): float
     {
-        $k = CombatFormulas::ratingK(CombatFormulas::CRIT_RATING_K, $this->level);
-        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment);
+        $baseK = $ratingConfig?->critK ?? CombatFormulas::CRIT_RATING_K;
+        $k = CombatFormulas::ratingK($baseK, $this->level);
+        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment, $baseK);
         return CombatFormulas::ratingToChance($rating, $k);
     }
 
@@ -688,6 +691,7 @@ class NpcCombatant implements Combatant, \JsonSerializable
         $this->maxDamageSuccessStreak = 0;
         $this->penetrationFailStreak = 0;
         $this->penetrationSuccessStreak = 0;
+        $this->resetParryStreaks();
     }
 
     // --- Effectiveness ---

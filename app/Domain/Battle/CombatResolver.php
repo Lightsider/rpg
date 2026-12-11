@@ -11,6 +11,7 @@ use App\Domain\Battle\Rng\DefaultRandomGenerator;
 use App\Domain\Battle\Rng\RandomGeneratorInterface;
 use App\Domain\Battle\TargetZone;
 use App\Domain\Character\Character;
+use App\Domain\Character\CombatRatingConfig;
 use App\Domain\Weapon\Dagger;
 use App\Domain\Weapon\DamageType;
 
@@ -25,6 +26,7 @@ class CombatResolver
     private readonly ?PseudoRandomService $critPRNG;
     private readonly ?PseudoRandomService $parryPRNG;
     private RandomGeneratorInterface $rng;
+    private readonly CombatRatingConfig $ratingConfig;
 
     public function __construct(
         private readonly BlockPenetrationService $blockPenetrationService,
@@ -33,24 +35,26 @@ class CombatResolver
         ?PseudoRandomService $critPRNG = null,
         ?PseudoRandomService $parryPRNG = null,
         ?RandomGeneratorInterface $rng = null,
+        ?CombatRatingConfig $ratingConfig = null,
     ) {
         $this->rng = $rng ?? new DefaultRandomGenerator();
+        $this->ratingConfig = $ratingConfig ?? new CombatRatingConfig();
 
         if ($dodgePRNG === null) {
             $dodgePRNG = new PseudoRandomService(
-                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(k: 150, maxFinalChance: 0.80, prngScale: 0.25),
+                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(),
                 $this->rng
             );
         }
         if ($critPRNG === null) {
             $critPRNG = new PseudoRandomService(
-                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(k: 150, maxFinalChance: 0.80, prngScale: 0.25),
+                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(),
                 $this->rng
             );
         }
         if ($parryPRNG === null) {
             $parryPRNG = new PseudoRandomService(
-                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(k: 120, maxFinalChance: 0.85, prngScale: 0.15),
+                new \App\Domain\Battle\PseudoRandom\PseudoRandomConfig(),
                 $this->rng
             );
         }
@@ -62,6 +66,8 @@ class CombatResolver
     public function setRandomGenerator(RandomGeneratorInterface $rng): void
     {
         $this->rng = $rng;
+        $this->blockPenetrationService->setRandomGenerator($rng);
+        $this->maxDamageService->setRandomGenerator($rng);
         $this->dodgePRNG->setRandomGenerator($rng);
         $this->critPRNG->setRandomGenerator($rng);
         $this->parryPRNG->setRandomGenerator($rng);
@@ -161,7 +167,7 @@ class CombatResolver
             return false;
         }
 
-        $baseChance = $defender->calculateParryChance();
+        $baseChance = $defender->calculateParryChance($this->ratingConfig);
 
         // 2H weapons are harder to parry (50% penalty)
         if ($attackerWeapon->isTwoHanded()) {
@@ -231,7 +237,7 @@ class CombatResolver
     private function checkDodge(Combatant $defender, TargetZone $zone): bool
     {
         $result = $this->dodgePRNG->rollWithPRNG(
-            $defender->calculateDodgeChance($zone),
+            $defender->calculateDodgeChance($zone, $this->ratingConfig),
             $defender->getDodgeFailStreak(),
             $defender->getDodgeSuccessStreak()
         );
@@ -247,7 +253,7 @@ class CombatResolver
     private function checkCritical(Combatant $attacker): \App\Domain\Battle\PseudoRandom\PRNGResult
     {
         $result = $this->critPRNG->rollWithPRNG(
-            $attacker->calculateCritChance(),
+            $attacker->calculateCritChance($this->ratingConfig),
             $attacker->getCritFailStreak(),
             $attacker->getCritSuccessStreak()
         );

@@ -6,6 +6,7 @@ namespace App\Domain\Battle;
 
 use App\Domain\Battle\Rng\RandomGeneratorInterface;
 use App\Domain\Equipment\Equipment;
+use App\Domain\Character\CombatRatingConfig;
 use App\Domain\Weapon\Weapon;
 
 /**
@@ -52,9 +53,9 @@ interface Combatant
     public function getConstitution(): int;
     public function getWit(): int;
     public function getLevel(): int;
-    public function calculateDodgeChance(?TargetZone $zone = null): float;
-    public function calculateParryChance(): float;
-    public function calculateCritChance(): float;
+    public function calculateDodgeChance(?TargetZone $zone = null, ?CombatRatingConfig $ratingConfig = null): float;
+    public function calculateParryChance(?CombatRatingConfig $ratingConfig = null): float;
+    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null): float;
     public function calculateCritFlatBonus(): float;
     public function calculateStrengthBonus(): float;
 

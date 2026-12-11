@@ -18,9 +18,9 @@ use App\Domain\Weapon\Weapon;
  */
 class CombatFormulas
 {
-    public const float DODGE_RATING_K = 150.0;
-    public const float CRIT_RATING_K = 150.0;
-    public const float PARRY_RATING_K = 120.0;
+    public const float DODGE_RATING_K = CombatRatingConfig::DEFAULT_DODGE_K;
+    public const float CRIT_RATING_K = CombatRatingConfig::DEFAULT_CRIT_K;
+    public const float PARRY_RATING_K = CombatRatingConfig::DEFAULT_PARRY_K;
 
     private const float DODGE_CHANCE_PER_AGILITY = 0.07;
     private const float CRIT_CHANCE_PER_WIT = 0.05;
@@ -64,14 +64,15 @@ class CombatFormulas
         return $rating / ($rating + $k);
     }
 
-    public static function dodgeRating(int $agility, int $level): float
+    public static function dodgeRating(int $agility, int $level, ?float $baseK = null): float
     {
-        $k = self::ratingK(self::DODGE_RATING_K, $level);
+        $k = self::ratingK($baseK ?? self::DODGE_RATING_K, $level);
         return self::chanceToRating(self::dodgeChance($agility, $level), $k);
     }
 
-    public static function armorDodgeRating(Equipment $equipment, int $level, ?TargetZone $zone): float
+    public static function armorDodgeRating(Equipment $equipment, int $level, ?TargetZone $zone, ?float $baseK = null): float
     {
+        $baseK ??= self::DODGE_RATING_K;
         $rating = 0.0;
         $slots = [
             EquipmentSlot::HELMET,
@@ -96,16 +97,17 @@ class CombatFormulas
             };
 
             $itemChance = ($item->getDodgeBonus() / 100) * $multiplier;
-            $itemK = self::ratingK(self::DODGE_RATING_K, $item->getRequiredLevel());
+            $itemK = self::ratingK($baseK, $item->getRequiredLevel());
             $rating += self::chanceToRating($itemChance, $itemK);
         }
 
         return $rating;
     }
 
-    public static function critRating(int $wit, int $level, Equipment $equipment): float
+    public static function critRating(int $wit, int $level, Equipment $equipment, ?float $baseK = null): float
     {
-        $k = self::ratingK(self::CRIT_RATING_K, $level);
+        $baseK ??= self::CRIT_RATING_K;
+        $k = self::ratingK($baseK, $level);
         $rating = self::chanceToRating(self::critChance($wit, $level), $k);
 
         foreach ($equipment->getAllEquipped() as $item) {
@@ -118,7 +120,7 @@ class CombatFormulas
                 continue;
             }
 
-            $itemK = self::ratingK(self::CRIT_RATING_K, $item->getRequiredLevel());
+            $itemK = self::ratingK($baseK, $item->getRequiredLevel());
             $rating += self::chanceToRating($chanceBonus, $itemK);
         }
 

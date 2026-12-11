@@ -57,13 +57,9 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
     {
         parent::setUp();
 
-        $bpsConfig = new BlockPenetrationConfig(120, 0.95, 0.20);
-        $bps = new BlockPenetrationService($bpsConfig);
-
-        $mdsConfig = new MaxDamageConfig(300, 0.80, 0.20);
-        $mds = new MaxDamageService($mdsConfig);
-
-        $combatResolver = new CombatResolver($bps, $mds);
+        $bps = app(BlockPenetrationService::class);
+        $mds = app(MaxDamageService::class);
+        $combatResolver = app(CombatResolver::class);
 
         $repoMock = $this->createMock(BattleRepositoryInterface::class);
         $movementResolver = $this->createMock(MovementResolver::class);
@@ -442,12 +438,18 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
         $totalHitsB = 0;
         $totalParriesA = 0;
         $totalParriesB = 0;
+        $totalIncomingA = 0;
+        $totalIncomingB = 0;
+        $seed = (int) hexdec(substr(hash('sha256', implode(':', [$archA, $wA, $offA, $archB, $wB, $offB])), 0, 7));
+        mt_srand($seed);
 
         for ($i = 0; $i < self::BATTLES_PER_TEST; $i++) {
-            $charA = $this->createFighter('A', 1, $archA, $wA, $offA);
-            $charB = $this->createFighter('B', 2, $archB, $wB, $offB);
+            $aActsFirst = $i % 2 === 0;
+            $charA = $this->createFighter('A', $aActsFirst ? 1 : 2, $archA, $wA, $offA);
+            $charB = $this->createFighter('B', $aActsFirst ? 2 : 1, $archB, $wB, $offB);
 
-            $battle = new Battle($i + 1, 1, [$charA, $charB], new Map(10, 10));
+            $participants = $aActsFirst ? [$charA, $charB] : [$charB, $charA];
+            $battle = new Battle($i + 1, 1, $participants, new Map(10, 10));
             $deadA = false;
             $deadB = false;
 
@@ -455,8 +457,9 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
                 $totalRounds++;
                 $charA->resetRoundState();
                 $charB->resetRoundState();
-                $this->queueActions($battle, $charA);
-                $this->queueActions($battle, $charB);
+                foreach ($participants as $participant) {
+                    $this->queueActions($battle, $participant);
+                }
 
                 $result = $this->resolver->resolve($battle);
                 foreach ($result->logs as $log) {
@@ -464,6 +467,8 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
                     $bId = $charB->getId();
 
                     if ($log->type === BattleLogType::ATTACK) {
+                        if ($log->targetId === $aId) $totalIncomingA++;
+                        elseif ($log->targetId === $bId) $totalIncomingB++;
                         // Track damage from logs (HP is restored after battle ends)
                         if ($log->damage !== null && $log->damage > 0) {
                             if ($log->actorId === $aId) $totalDamageA += $log->damage;
@@ -507,8 +512,8 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
                     }
 
                     if ($log->type === BattleLogType::DEATH) {
-                        if ($log->actorId === 1) $deadA = true;
-                        if ($log->actorId === 2) $deadB = true;
+                        if ($log->actorId === $charA->getId()) $deadA = true;
+                        if ($log->actorId === $charB->getId()) $deadB = true;
                     }
                 }
 
@@ -541,22 +546,27 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
             'avgHitsB' => $totalHitsB / self::BATTLES_PER_TEST,
             'avgParriesA' => $totalParriesA / self::BATTLES_PER_TEST,
             'avgParriesB' => $totalParriesB / self::BATTLES_PER_TEST,
+            'avgIncomingA' => $totalIncomingA / self::BATTLES_PER_TEST,
+            'avgIncomingB' => $totalIncomingB / self::BATTLES_PER_TEST,
+            'seed' => $seed,
         ];
     }
 
     private function printResults(string $title, string $matchup, array $results): void
     {
-        $avgIncomingA = $results['avgHitsB'] + $results['avgDodgesA'] + $results['avgBlocksA'] + $results['avgParriesA'] + $results['avgBlockBreaksB'] ?? 0;
-        $avgIncomingB = $results['avgHitsA'] + $results['avgDodgesB'] + $results['avgBlocksB'] + $results['avgParriesB'] + $results['avgBlockBreaksA'] ?? 0;
-
-        $avgDodgeRateA = $avgIncomingA > 0 ? ($results['avgDodgesA'] / $avgIncomingA) * 100 : 0.0;
-        $avgDodgeRateB = $avgIncomingB > 0 ? ($results['avgDodgesB'] / $avgIncomingB) * 100 : 0.0;
+        $avgDodgeRateA = $results['avgIncomingA'] > 0 ? ($results['avgDodgesA'] / $results['avgIncomingA']) * 100 : 0.0;
+        $avgDodgeRateB = $results['avgIncomingB'] > 0 ? ($results['avgDodgesB'] / $results['avgIncomingB']) * 100 : 0.0;
+        $decisiveBattles = $results['winRateA'] + $results['winRateB'];
+        $decisiveWinRateA = $decisiveBattles > 0 ? ($results['winRateA'] / $decisiveBattles) * 100 : 0.0;
+        $decisiveWinRateB = $decisiveBattles > 0 ? ($results['winRateB'] / $decisiveBattles) * 100 : 0.0;
 
         $output = sprintf(
             "\n========================================\n" .
             "  %s [%s]\n" .
             "========================================\n" .
+            "Seed: %d\n" .
             "A win: %d%%  B win: %d%%  Draw: %d%%\n" .
+            "Decisive wins — A: %.1f%%  B: %.1f%%\n" .
             "Avg rounds: %.1f\n" .
             "Avg damage   — A: %.1f  B: %.1f\n" .
             "Hits landed  — A: %.1f  B: %.1f\n" .
@@ -564,15 +574,18 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
             "Block breaks — A: %.1f  B: %.1f\n" .
             "Max dmg procs— A: %.1f  B: %.1f\n" .
             "Dodges (def) — A: %.1f  B: %.1f\n" .
-            "Dodge rate   — A: %.1f%% B: %.1f%% (2 attacks/round)\n" .
+            "Dodge rate   — A: %.1f%% B: %.1f%% (per incoming attack)\n" .
             "Blocks (def) — A: %.1f  B: %.1f\n" .
             "Parries(def) — A: %.1f  B: %.1f\n" .
             "========================================\n",
             $title,
             $matchup,
+            $results['seed'],
             (int) round($results['winRateA'] * 100),
             (int) round($results['winRateB'] * 100),
             (int) round($results['drawRate'] * 100),
+            $decisiveWinRateA,
+            $decisiveWinRateB,
             $results['avgRounds'],
             $results['avgDamageA'],
             $results['avgDamageB'],
@@ -630,16 +643,19 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
      */
     private function runFullMatchup(string $section, string $archA, string $archB): void
     {
+        $simulationCount = 0;
         foreach ($this->getEquipmentCombos() as [$wA, $offA, $wB, $offB]) {
             $res = $this->runSimulation($archA, $wA, $offA, $archB, $wB, $offB);
+            $this->assertEqualsWithDelta(1.0, $res['winRateA'] + $res['winRateB'] + $res['drawRate'], 0.000001);
             $this->printResults(
                 "$section | $archA($wA+$offA) vs $archB($wB+$offB)",
                 "$archA vs $archB",
                 $res
             );
+            $simulationCount++;
         }
 
-        $this->assertTrue(true);
+        $this->assertSame(8, $simulationCount);
     }
 
     // =========================================================================

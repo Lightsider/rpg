@@ -27,7 +27,10 @@ class BlockPenetrationComparisonTest extends TestCase
         // Standard Balance Config
         $config = new BlockPenetrationConfig(
             k: 120,
-            maxFinalChance: 0.95,
+            minFinalChance: 0.0,
+            maxFinalChance: 0.80,
+            upBonusFactor: 0.1,
+            downPenaltyFactor: 0.05,
         );
         $service = new BlockPenetrationService($config);
 

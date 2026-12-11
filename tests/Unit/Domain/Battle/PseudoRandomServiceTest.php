@@ -16,13 +16,12 @@ class PseudoRandomServiceTest extends TestCase
     // -------------------------------------------------------------------------
 
     private function makeService(
-        int $k = 150,
-        float $maxFinalChance = 0.95,
+        float $maxFinalChance = 0.80,
         float $upBonusFactor = 0.1,
         float $downPenaltyFactor = 0.05,
     ): PseudoRandomService {
         return new PseudoRandomService(
-            new PseudoRandomConfig($k, $maxFinalChance, $upBonusFactor, $downPenaltyFactor)
+            new PseudoRandomConfig($maxFinalChance, $upBonusFactor, $downPenaltyFactor)
         );
     }
 
@@ -189,7 +188,7 @@ class PseudoRandomServiceTest extends TestCase
         $serviceWithFixedRoll = new class (0.35) extends PseudoRandomService {
             public function __construct(private float $fixedRoll)
             {
-                parent::__construct(new PseudoRandomConfig(150, 0.80, 0.1, 0.05, 0.25, true));
+                parent::__construct(new PseudoRandomConfig(0.80, 0.1, 0.05, true));
             }
 
             protected function getRandom(): float
@@ -213,7 +212,7 @@ class PseudoRandomServiceTest extends TestCase
         $serviceWithFixedRoll = new class (0.5) extends PseudoRandomService {
             public function __construct(private float $fixedRoll)
             {
-                parent::__construct(new PseudoRandomConfig(150, 0.80, 0.1, 0.05, 0.25, false));
+                parent::__construct(new PseudoRandomConfig(0.80, 0.1, 0.05, false));
             }
 
             protected function getRandom(): float
@@ -236,14 +235,12 @@ class PseudoRandomServiceTest extends TestCase
     public function test_config_from_array_creates_correct_config(): void
     {
         $config = PseudoRandomConfig::fromArray([
-            'k' => 200,
             'max_final_chance' => 0.75,
             'up_bonus_factor' => 0.2,
             'down_penalty_factor' => 0.1,
             'debug' => true,
         ]);
 
-        $this->assertSame(200, $config->k);
         $this->assertEqualsWithDelta(0.75, $config->maxFinalChance, 0.0001);
         $this->assertEqualsWithDelta(0.2, $config->upBonusFactor, 0.0001);
         $this->assertEqualsWithDelta(0.1, $config->downPenaltyFactor, 0.0001);
@@ -254,8 +251,7 @@ class PseudoRandomServiceTest extends TestCase
     {
         $config = PseudoRandomConfig::fromArray([]);
 
-        $this->assertSame(150, $config->k);
-        $this->assertEqualsWithDelta(0.95, $config->maxFinalChance, 0.0001);
+        $this->assertEqualsWithDelta(0.80, $config->maxFinalChance, 0.0001);
         $this->assertEqualsWithDelta(0.1, $config->upBonusFactor, 0.0001);
         $this->assertEqualsWithDelta(0.05, $config->downPenaltyFactor, 0.0001);
         $this->assertFalse($config->debug);
@@ -276,14 +272,15 @@ class PseudoRandomServiceTest extends TestCase
 
     public function test_high_base_chance_capped_by_max_can_still_fail(): void
     {
-        // maxFinalChance = 0.95 (default)
+        // maxFinalChance = 0.80 (shared default)
         // baseChance = 1.0
-        // finalChance = 0.95
-        // Roll 0.99 > 0.95 → fail
+        // finalChance = 0.80
+        // Roll 0.99 > 0.80 → fail
         $service = $this->makeServiceWithFixedRoll(0.99);
 
         $result = $service->rollWithPRNG(1.0, 0, 0);
 
+        $this->assertEqualsWithDelta(0.80, $service->calculateFinalChance(1.0, 0, 0), 0.0001);
         $this->assertFalse($result->success);
     }
 }

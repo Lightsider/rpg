@@ -102,6 +102,25 @@ class CharacterTest extends TestCase
         $this->assertFalse($character->isCommitted());
         $this->assertTrue($character->canQueueAttack());
     }
+
+    public function test_reset_all_streaks_includes_parry(): void
+    {
+        $character = $this->createCharacter();
+        $character->recordDodgeFailure();
+        $character->recordCritFailure();
+        $character->recordMaxDamageFailure();
+        $character->recordPenetrationFailure();
+        $character->incrementParryFailStreak();
+
+        $character->resetAllStreaks();
+
+        $this->assertSame(0, $character->getDodgeFailStreak());
+        $this->assertSame(0, $character->getCritFailStreak());
+        $this->assertSame(0, $character->getMaxDamageFailStreak());
+        $this->assertSame(0, $character->getPenetrationFailStreak());
+        $this->assertSame(0, $character->getParryFailStreak());
+        $this->assertSame(0, $character->getParrySuccessStreak());
+    }
 }
 
 

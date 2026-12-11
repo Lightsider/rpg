@@ -17,15 +17,18 @@ return [
     */
     'block_penetration' => [
         'k' => env('COMBAT_BLOCK_PENETRATION_K', 120),
-        'max_final_chance' => 0.95,
-        'prng_scale' => 0.3,   // bad-luck bonus per consecutive failed attempt
+        'min_final_chance' => 0.0,
+        'max_final_chance' => 0.80,
+        'up_bonus_factor' => 0.1,
+        'down_penalty_factor' => 0.05,
         'debug' => env('COMBAT_BLOCK_PENETRATION_DEBUG', false),
     ],
 
     'max_damage' => [
         'k' => env('COMBAT_MAX_DAMAGE_K', 300),
         'max_final_chance' => 0.80,
-        'prng_scale' => 0.25,
+        'up_bonus_factor' => 0.1,
+        'down_penalty_factor' => 0.05,
         'debug' => env('COMBAT_MAX_DAMAGE_DEBUG', false),
     ],
 
@@ -43,7 +46,8 @@ return [
     'dodge' => [
         'k' => env('COMBAT_DODGE_K', 150),
         'max_final_chance' => 0.80,
-        'prng_scale' => 0.25,
+        'up_bonus_factor' => 0.1,
+        'down_penalty_factor' => 0.05,
         'debug' => env('COMBAT_DODGE_DEBUG', false),
     ],
 
@@ -61,7 +65,16 @@ return [
     'critical_hit' => [
         'k' => env('COMBAT_CRIT_K', 150),
         'max_final_chance' => 0.80,
-        'prng_scale' => 0.25,
+        'up_bonus_factor' => 0.1,
+        'down_penalty_factor' => 0.05,
         'debug' => env('COMBAT_CRIT_DEBUG', false),
+    ],
+
+    'parry' => [
+        'k' => env('COMBAT_PARRY_K', 120),
+        'max_final_chance' => 0.80,
+        'up_bonus_factor' => 0.1,
+        'down_penalty_factor' => 0.05,
+        'debug' => env('COMBAT_PARRY_DEBUG', false),
     ],
 ];
