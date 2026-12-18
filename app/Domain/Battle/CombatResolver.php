@@ -121,11 +121,13 @@ class CombatResolver
 
         // 3. Critical Hit
         $isCritical = false;
-        if ($this->checkCritical($attacker)->success) {
+        if ($this->checkCritical($attacker, $weapon)->success) {
             $isCritical = true;
-            $currentDamage += (float)$weapon->getFlatCritBonus();
-            $currentDamage += $attacker->calculateCritFlatBonus();
-            $currentDamage += $attacker->getSealsFlatCritBonus();
+            $currentDamage += (float) $weapon->getFlatCritBonus();
+            if (!$weapon instanceof Dagger) {
+                $currentDamage += $attacker->calculateCritFlatBonus();
+                $currentDamage += $attacker->getSealsFlatCritBonus();
+            }
         }
 
         // Round to 4 decimal places for precision management
@@ -250,18 +252,18 @@ class CombatResolver
         return $result->success;
     }
 
-    private function checkCritical(Combatant $attacker): \App\Domain\Battle\PseudoRandom\PRNGResult
+    private function checkCritical(Combatant $attacker, \App\Domain\Weapon\Weapon $weapon): \App\Domain\Battle\PseudoRandom\PRNGResult
     {
         $result = $this->critPRNG->rollWithPRNG(
-            $attacker->calculateCritChance($this->ratingConfig),
-            $attacker->getCritFailStreak(),
-            $attacker->getCritSuccessStreak()
+            $attacker->calculateCritChance($this->ratingConfig, $weapon),
+            $attacker->getCritFailStreak($weapon),
+            $attacker->getCritSuccessStreak($weapon)
         );
         
         if ($result->success) {
-            $attacker->recordCritSuccess();
+            $attacker->recordCritSuccess($weapon);
         } else {
-            $attacker->recordCritFailure();
+            $attacker->recordCritFailure($weapon);
         }
         return $result;
     }

@@ -19,8 +19,10 @@ class Dagger extends Weapon
         float $maxDamage,
         DamageType $damageType = DamageType::PIERCE,
         int $blockBreakRating = 20,
-        private readonly int $parryRating = 5,
+        private readonly int $parryRating = 7,
         int $requiredLevel = 1,
+        float $flatCritBonus = 0.0,
+        float $critChanceBonus = 0.0,
     ) {
         parent::__construct(
             id: $id,
@@ -32,6 +34,8 @@ class Dagger extends Weapon
             blockBreakRating: $blockBreakRating,
             pierceMultiplier: 0.0,
             maxDamageRating: 0, // No max damage bonus
+            flatCritBonus: $flatCritBonus,
+            critChanceBonus: $critChanceBonus,
             itemType: ItemType::OFFHAND_WEAPON,
             requiredLevel: $requiredLevel,
         );

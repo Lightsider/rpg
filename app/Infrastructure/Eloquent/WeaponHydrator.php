@@ -24,6 +24,8 @@ class WeaponHydrator
                 blockBreakRating: $item->block_break_rating,
                 parryRating: $item->parry_rating ?? 0,
                 requiredLevel: (int) ($item->required_level ?? 1),
+                flatCritBonus: (float) ($item->flat_crit_bonus ?? 0),
+                critChanceBonus: (float) ($item->crit_chance_bonus ?? 0),
             );
         }
 

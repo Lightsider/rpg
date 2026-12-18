@@ -12,6 +12,7 @@ use App\Domain\Battle\MaxDamage\MaxDamageConfig;
 use App\Domain\Battle\MaxDamage\MaxDamageService;
 use App\Domain\Battle\TargetZone;
 use App\Domain\Character\Character;
+use App\Domain\Character\CombatFormulas;
 use App\Domain\Character\CombatRatingConfig;
 use App\Domain\Equipment\Equipment;
 use App\Domain\Equipment\EquipmentSlot;
@@ -45,8 +46,8 @@ class CombatChanceTierScalingTest extends TestCase
 
     public function test_parry_base_chance_is_stable_with_integer_tier_rounding(): void
     {
-        $levelOne = $this->character(1, 1, $this->equipmentWithDagger(1, 5));
-        $levelTwo = $this->character(2, 2, $this->equipmentWithDagger(2, 8));
+        $levelOne = $this->character(1, 1, $this->equipmentWithDagger(1, 7));
+        $levelTwo = $this->character(2, 2, $this->equipmentWithDagger(2, 11));
         $ratingConfig = new CombatRatingConfig();
 
         self::assertEqualsWithDelta(
@@ -84,6 +85,46 @@ class CombatChanceTierScalingTest extends TestCase
         self::assertNotNull($levelOneChance);
         self::assertNotNull($levelTwoChance);
         self::assertEqualsWithDelta($levelOneChance, $levelTwoChance, 0.001);
+    }
+
+    public function test_dagger_crit_chance_is_independent_from_character_and_main_hand_bonuses(): void
+    {
+        $equipment = $this->chanceEquipment(level: 1);
+        $dagger = new Dagger(99, 'Crit dagger', 3.5, 4.5, critChanceBonus: 10.0);
+        $equipment->setItem(EquipmentSlot::OFF_HAND, $dagger);
+        $fighter = $this->character(1, 1, $equipment, wit: 4);
+        $ratingConfig = new CombatRatingConfig();
+        $mainHand = $equipment->getItem(EquipmentSlot::MAIN_HAND);
+
+        self::assertEqualsWithDelta(
+            CombatFormulas::ratingToChance(
+                CombatFormulas::critRating(4, 1, $this->chanceEquipment(level: 1), CombatFormulas::CRIT_RATING_K, $mainHand),
+                CombatFormulas::CRIT_RATING_K,
+            ),
+            $fighter->calculateCritChance($ratingConfig, $mainHand),
+            0.000001,
+        );
+        self::assertEqualsWithDelta(0.10, $fighter->calculateCritChance($ratingConfig, $dagger), 0.000001);
+    }
+
+    public function test_dagger_crit_prng_streak_is_independent_from_main_hand_streak(): void
+    {
+        $fighter = $this->character(1, 1, $this->equipmentWithDagger(1, 5));
+        $dagger = $fighter->getEquipment()->getItem(EquipmentSlot::OFF_HAND);
+        $mainHand = $fighter->getWeaponForCombat();
+
+        $fighter->recordCritFailure($mainHand);
+        self::assertSame(1, $fighter->getCritFailStreak($mainHand));
+        self::assertSame(0, $fighter->getCritFailStreak($dagger));
+
+        $fighter->recordCritFailure($dagger);
+        $fighter->recordCritFailure($dagger);
+        self::assertSame(1, $fighter->getCritFailStreak($mainHand));
+        self::assertSame(2, $fighter->getCritFailStreak($dagger));
+
+        $fighter->recordCritSuccess($mainHand);
+        self::assertSame(0, $fighter->getCritFailStreak($mainHand));
+        self::assertSame(2, $fighter->getCritFailStreak($dagger));
     }
 
     private function chanceEquipment(int $level): Equipment

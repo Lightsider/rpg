@@ -17,6 +17,7 @@ use App\Domain\Battle\TargetZone;
 use App\Domain\Battle\TurnAction;
 use App\Domain\Battle\BlockPenetration\BlockPenetrationConfig;
 use App\Domain\Battle\BlockPenetration\BlockPenetrationService;
+use App\Domain\Battle\BlockPenetration\RatingConverter;
 use App\Domain\Battle\MaxDamage\MaxDamageConfig;
 use App\Domain\Battle\MaxDamage\MaxDamageService;
 use App\Application\Battle\MovementResolver;
@@ -168,7 +169,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             archetype: WeaponArchetype::CRIT,
             flatCritBonus: $flat,
             maxDamageRating: ($isSword || $is2H) ? 75 : 0,
-            critChanceBonus: 5.0,
+            critChanceBonus: 10.0,
             isTwoHanded: $is2H
         );
 
@@ -180,7 +181,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
                 minDamage: 0.5,
                 maxDamage: 0.65,
                 flatCritBonus: 0.8,
-                critChanceBonus: 0.7,
+                critChanceBonus: 1.6,
                 archetype: WeaponArchetype::CRIT,
                 requiredStrength: 4
             );
@@ -190,12 +191,14 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
 
     private function createHybridGear(string $base): array
     {
+        // Keep level-1 hybrid damage slightly above its old value but below stable gear.
+        $hybridDamageMultiplier = 1.05;
         $isSword = str_contains($base, 'SWORD');
         $is2H = $base === '2H_AXE';
         $isDagger = $base === 'DAGGER';
         $min = 8.5;
         $max = 10.5;
-        $flat = 4.5;
+        $flat = 4.75;
         if ($isDagger) {
             $min = 4.25;
             $max = 5.25;
@@ -203,7 +206,11 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         } elseif ($is2H) {
             $min = 11.05;
             $max = 13.65;
-            $flat = 5.5;
+            $flat = 5.75;
+        }
+        if (!$isDagger) {
+            $min *= $hybridDamageMultiplier;
+            $max = min($max * $hybridDamageMultiplier, $is2H ? 14.29 : 10.99);
         }
 
         $weapon = new Weapon(
@@ -216,7 +223,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             pierceMultiplier: $isSword ? 0.5 : ($is2H ? 0.75 : 0.65),
             archetype: WeaponArchetype::HYBRID,
             flatCritBonus: $flat,
-            critChanceBonus: 3.0,
+            critChanceBonus: $isDagger ? 3.0 : 4.25,
             maxDamageRating: ($isSword || $is2H) ? 75 : 0,
             isTwoHanded: $is2H
         );
@@ -228,8 +235,8 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
                 name: "Hybrid Seal",
                 minDamage: 0.65,
                 maxDamage: 0.7,
-                flatCritBonus: 0.4,
-                critChanceBonus: 0.6,
+                flatCritBonus: 0.425,
+                critChanceBonus: 0.675,
                 archetype: WeaponArchetype::HYBRID,
                 requiredStrength: 6
             );
@@ -237,24 +244,24 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         return ['weapon' => $weapon, 'seals' => $seals];
     }
 
-    private function createTankDefense(string $offhandBase): array
+    private function createTankDefense(string $offhandBase, string $archetype): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Tank Helm', 6.0, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Chest', 6.0, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Legs', 6.0, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Arms', 6.0, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Helm', 5.4, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Chest', 5.4, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Legs', 5.4, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Arms', 5.4, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Tank Shield', 40, 0.10, 0, 2.0, 0.0);
+            $offhand = new Shield(rand(1000, 9000), 'Tank Shield', 40, 0.10, 0, 1.8, 0.0);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
 
-    private function createDodgeDefense(string $offhandBase): array
+    private function createDodgeDefense(string $offhandBase, string $archetype): array
     {
         $armor = [
             new Armor(rand(100, 900), 'Dodge Helm', 0.0, 12.0, ArmorSubtype::HELMET, 0, 0, 4, 4),
@@ -264,26 +271,26 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
             $offhand = new Shield(rand(1000, 9000), 'Dodge Shield', 40, 0.10, 0, 0.0, 5.0);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
 
-    private function createUniDefense(string $offhandBase): array
+    private function createUniDefense(string $offhandBase, string $archetype): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Uni Helm', 4.0, 2.5, ArmorSubtype::HELMET, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Chest', 4.0, 2.5, ArmorSubtype::BODY, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Legs', 4.0, 2.5, ArmorSubtype::BOOTS, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Arms', 4.0, 2.5, ArmorSubtype::GLOVES, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Helm', 3.4, 2.5, ArmorSubtype::HELMET, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Chest', 3.4, 2.5, ArmorSubtype::BODY, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Legs', 3.4, 2.5, ArmorSubtype::BOOTS, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Arms', 3.4, 2.5, ArmorSubtype::GLOVES, 0, 0, 6, 2),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
-            $offhand = new Dagger(rand(1000, 9000), 'Dagger', 3.5, 4.5, parryRating: 5);
+            $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Uni Shield', 40, 0.10, 0, 1, 1.5);
+            $offhand = new Shield(rand(1000, 9000), 'Uni Shield', 40, 0.10, 0, 0.75, 1.5);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -292,9 +299,19 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
     // Fighter Builder
     // =========================================================================
 
-    private function createFighter(string $name, int $id, string $archetype, string $weaponBase, string $offhandBase): Character
+    private function createFighter(
+        string $name,
+        int $id,
+        string $archetype,
+        string $weaponBase,
+        string $offhandBase,
+        ?string $defenseArchetype = null,
+    ): Character
     {
-        $stats = $this->getStats($archetype);
+        $defenseArchetype ??= $archetype;
+        $stats = $defenseArchetype === $archetype
+            ? $this->getStats($archetype)
+            : $this->getCombinedStats($archetype, $defenseArchetype);
 
         $attackGear = match ($archetype) {
             'STABLE', 'TANK', 'DODGE', 'UNI' => $this->createStableGear($weaponBase),
@@ -302,10 +319,10 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             'HYBRID' => $this->createHybridGear($weaponBase),
         };
 
-        $defenseGear = match ($archetype) {
-            'TANK', 'STABLE', 'CRIT', 'HYBRID' => $this->createTankDefense($offhandBase),
-            'DODGE' => $this->createDodgeDefense($offhandBase),
-            'UNI' => $this->createUniDefense($offhandBase),
+        $defenseGear = match ($defenseArchetype) {
+            'TANK', 'STABLE', 'CRIT', 'HYBRID' => $this->createTankDefense($offhandBase, $archetype),
+            'DODGE' => $this->createDodgeDefense($offhandBase, $archetype),
+            'UNI' => $this->createUniDefense($offhandBase, $archetype),
         };
 
         $equipment = new Equipment();
@@ -360,6 +377,40 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         return $char;
     }
 
+    private function getCombinedStats(string $attackArchetype, string $defenseArchetype): array
+    {
+        $attackStats = $this->getStats($attackArchetype);
+        $defenseStats = $this->getStats($defenseArchetype);
+
+        return [
+            'str' => $attackStats['str'],
+            'wit' => $attackStats['wit'],
+            'agi' => $defenseStats['agi'],
+            'con' => $defenseStats['con'],
+        ];
+    }
+
+    private function createDagger(string $archetype): Dagger
+    {
+        // Two successive 10% tuning steps from the original test fixture.
+        $daggerBuffMultiplier = 1.21;
+        [$flatCritBonus, $critChanceBonus] = match ($archetype) {
+            'CRIT' => [5.0, 5.5 * $daggerBuffMultiplier],
+            'HYBRID' => [2.25, 3.3 * $daggerBuffMultiplier],
+            default => [0.0, 0.0],
+        };
+
+        return new Dagger(
+            id: rand(1000, 9000),
+            name: 'Dagger',
+            minDamage: 3.85 * $daggerBuffMultiplier,
+            maxDamage: 4.95 * $daggerBuffMultiplier,
+            parryRating: 7,
+            flatCritBonus: $flatCritBonus,
+            critChanceBonus: $critChanceBonus,
+        );
+    }
+
     // =========================================================================
     // Core Helpers (matching FullArchetypeBalanceTest)
     // =========================================================================
@@ -409,7 +460,16 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
     // Simulation Runner (matching FullArchetypeBalanceTest)
     // =========================================================================
 
-    private function runSimulation(string $archA, string $wA, string $offA, string $archB, string $wB, string $offB): array
+    private function runSimulation(
+        string $archA,
+        string $wA,
+        string $offA,
+        string $archB,
+        string $wB,
+        string $offB,
+        ?string $defenseArchA = null,
+        ?string $defenseArchB = null,
+    ): array
     {
         $winsA = 0;
         $winsB = 0;
@@ -433,13 +493,26 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         $totalParriesB = 0;
         $totalIncomingA = 0;
         $totalIncomingB = 0;
-        $seed = (int) hexdec(substr(hash('sha256', implode(':', [$archA, $wA, $offA, $archB, $wB, $offB])), 0, 7));
+        $diagnostics = [];
+        $seedParts = [$archA, $wA, $offA, $archB, $wB, $offB];
+        if ($defenseArchA !== null || $defenseArchB !== null) {
+            $seedParts[] = $defenseArchA ?? $archA;
+            $seedParts[] = $defenseArchB ?? $archB;
+        }
+        $seed = (int) hexdec(substr(hash('sha256', implode(':', $seedParts)), 0, 7));
         mt_srand($seed);
 
         for ($i = 0; $i < self::BATTLES_PER_TEST; $i++) {
             $aActsFirst = $i % 2 === 0;
-            $charA = $this->createFighter('A', $aActsFirst ? 1 : 2, $archA, $wA, $offA);
-            $charB = $this->createFighter('B', $aActsFirst ? 2 : 1, $archB, $wB, $offB);
+            $charA = $this->createFighter('A', $aActsFirst ? 1 : 2, $archA, $wA, $offA, $defenseArchA);
+            $charB = $this->createFighter('B', $aActsFirst ? 2 : 1, $archB, $wB, $offB, $defenseArchB);
+
+            if ($i === 0) {
+                $diagnostics = [
+                    'A' => $this->fighterDiagnostics($charA, $charB),
+                    'B' => $this->fighterDiagnostics($charB, $charA),
+                ];
+            }
 
             $participants = $aActsFirst ? [$charA, $charB] : [$charB, $charA];
             $battle = new Battle($i + 1, 1, $participants, new Map(10, 10));
@@ -542,6 +615,29 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             'avgIncomingA' => $totalIncomingA / self::BATTLES_PER_TEST,
             'avgIncomingB' => $totalIncomingB / self::BATTLES_PER_TEST,
             'seed' => $seed,
+            'diagnostics' => $diagnostics,
+        ];
+    }
+
+    private function fighterDiagnostics(Character $fighter, Character $opponent): array
+    {
+        $weapon = $fighter->getWeaponForCombat();
+        $dagger = $fighter->getEquipment()->getItem(EquipmentSlot::OFF_HAND);
+        $effectiveBreakRating = max(0, $weapon->getBlockBreakRating() - $opponent->getBlockResistRating());
+        $defenderLevelMultiplier = 1.0 + (($opponent->getLevel() - 1) * 0.5);
+        $attackerLevelMultiplier = 1.0 + (($fighter->getLevel() - 1) * 0.5);
+
+        return [
+            'dodge_torso' => $fighter->calculateDodgeChance(TargetZone::TORSO),
+            'crit' => $fighter->calculateCritChance(),
+            'dagger_crit' => $dagger instanceof Dagger ? $fighter->calculateCritChance(null, $dagger) : null,
+            'parry' => $fighter->calculateParryChance(),
+            'max_damage' => RatingConverter::toChance($weapon->getMaxDamageRating(), (int) round(300 * $attackerLevelMultiplier)),
+            'block_break' => RatingConverter::toChance($effectiveBreakRating, (int) round(120 * $defenderLevelMultiplier)),
+            'ad_torso' => $fighter->getAdArmorForZone(TargetZone::TORSO->value),
+            'block_resist' => $fighter->getBlockResistRating(),
+            'break_rating' => $weapon->getBlockBreakRating(),
+            'max_rating' => $weapon->getMaxDamageRating(),
         ];
     }
 
@@ -560,6 +656,10 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             "Seed: %d\n" .
             "A win: %d%%  B win: %d%%  Draw: %d%%\n" .
             "Decisive wins — A: %.1f%%  B: %.1f%%\n" .
+            "Base chances A (dodge/crit/parry/max/break): %.1f%%/%.1f%%/%.1f%%/%.1f%%/%.1f%%\n" .
+            "Base chances B (dodge/crit/parry/max/break): %.1f%%/%.1f%%/%.1f%%/%.1f%%/%.1f%%\n" .
+            "Weapon crit A (main/dagger): %.1f%%/%.1f%%  B: %.1f%%/%.1f%%\n" .
+            "Ratings (break/max/resist) A: %d/%d/%d  B: %d/%d/%d; torso AD: %.1f/%.1f\n" .
             "Avg rounds: %.1f\n" .
             "Avg damage   — A: %.1f  B: %.1f\n" .
             "Hits landed  — A: %.1f  B: %.1f\n" .
@@ -568,6 +668,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             "Max dmg procs— A: %.1f  B: %.1f\n" .
             "Dodges (def) — A: %.1f  B: %.1f\n" .
             "Dodge rate   — A: %.1f%% B: %.1f%% (per incoming attack)\n" .
+            "Parry rate   — A: %.1f%% B: %.1f%% (observed per incoming attack)\n" .
             "Blocks (def) — A: %.1f  B: %.1f\n" .
             "Parries(def) — A: %.1f  B: %.1f\n" .
             "========================================\n",
@@ -579,6 +680,28 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             (int) round($results['drawRate'] * 100),
             $decisiveWinRateA,
             $decisiveWinRateB,
+            $results['diagnostics']['A']['dodge_torso'] * 100,
+            $results['diagnostics']['A']['crit'] * 100,
+            $results['diagnostics']['A']['parry'] * 100,
+            $results['diagnostics']['A']['max_damage'] * 100,
+            $results['diagnostics']['A']['block_break'] * 100,
+            $results['diagnostics']['B']['dodge_torso'] * 100,
+            $results['diagnostics']['B']['crit'] * 100,
+            $results['diagnostics']['B']['parry'] * 100,
+            $results['diagnostics']['B']['max_damage'] * 100,
+            $results['diagnostics']['B']['block_break'] * 100,
+            $results['diagnostics']['A']['crit'] * 100,
+            ($results['diagnostics']['A']['dagger_crit'] ?? 0.0) * 100,
+            $results['diagnostics']['B']['crit'] * 100,
+            ($results['diagnostics']['B']['dagger_crit'] ?? 0.0) * 100,
+            $results['diagnostics']['A']['break_rating'],
+            $results['diagnostics']['A']['max_rating'],
+            $results['diagnostics']['A']['block_resist'],
+            $results['diagnostics']['B']['break_rating'],
+            $results['diagnostics']['B']['max_rating'],
+            $results['diagnostics']['B']['block_resist'],
+            $results['diagnostics']['A']['ad_torso'],
+            $results['diagnostics']['B']['ad_torso'],
             $results['avgRounds'],
             $results['avgDamageA'],
             $results['avgDamageB'],
@@ -594,6 +717,8 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
             $results['avgDodgesB'],
             $avgDodgeRateA,
             $avgDodgeRateB,
+            $results['avgIncomingA'] > 0 ? ($results['avgParriesA'] / $results['avgIncomingA']) * 100 : 0.0,
+            $results['avgIncomingB'] > 0 ? ($results['avgParriesB'] / $results['avgIncomingB']) * 100 : 0.0,
             $results['avgBlocksA'],
             $results['avgBlocksB'],
             $results['avgParriesA'],
@@ -687,5 +812,109 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
     public function test_attack_balance_crit_vs_hybrid(): void
     {
         $this->runFullMatchup('ATK', 'CRIT', 'HYBRID');
+    }
+
+    // =========================================================================
+    // CROSS ARCHETYPE MATRIX (attack archetype vs defense archetype)
+    // =========================================================================
+
+    public function test_cross_archetype_attack_vs_defense_matrix(): void
+    {
+        $attackArchetypes = ['STABLE', 'CRIT', 'HYBRID'];
+        $defenseArchetypes = ['TANK', 'DODGE', 'UNI'];
+        $equipmentCombos = $this->getEquipmentCombos();
+        $labels = [
+            'STABLE' => 'ST',
+            'CRIT' => 'CR',
+            'HYBRID' => 'HY',
+            'TANK' => 'TK',
+            'DODGE' => 'DG',
+            'UNI' => 'UN',
+        ];
+        $builds = [];
+
+        foreach ($attackArchetypes as $attackArchetype) {
+            foreach ($defenseArchetypes as $defenseArchetype) {
+                $builds[] = [
+                    'attack' => $attackArchetype,
+                    'defense' => $defenseArchetype,
+                    'id' => $labels[$attackArchetype] . '/' . $labels[$defenseArchetype],
+                ];
+            }
+        }
+
+        $matrix = [];
+        foreach ($builds as $buildAIndex => $buildA) {
+            foreach (array_slice($builds, $buildAIndex + 1) as $buildB) {
+                $totalsA = ['wins' => 0.0, 'draws' => 0.0, 'rounds' => 0.0];
+                $totalsB = ['wins' => 0.0, 'draws' => 0.0, 'rounds' => 0.0];
+
+                foreach ($equipmentCombos as [$weaponA, $offhandA, $weaponB, $offhandB]) {
+                    $forward = $this->runSimulation(
+                        $buildA['attack'], $weaponA, $offhandA,
+                        $buildB['attack'], $weaponB, $offhandB,
+                        $buildA['defense'], $buildB['defense'],
+                    );
+                    $reverse = $this->runSimulation(
+                        $buildB['attack'], $weaponB, $offhandB,
+                        $buildA['attack'], $weaponA, $offhandA,
+                        $buildB['defense'], $buildA['defense'],
+                    );
+
+                    foreach ([$forward, $reverse] as $simulation) {
+                        $this->assertEqualsWithDelta(
+                            1.0,
+                            $simulation['winRateA'] + $simulation['winRateB'] + $simulation['drawRate'],
+                            0.000001,
+                        );
+                    }
+
+                    $totalsA['wins'] += $forward['winRateA'] + $reverse['winRateB'];
+                    $totalsB['wins'] += $forward['winRateB'] + $reverse['winRateA'];
+                    $totalsA['draws'] += $forward['drawRate'] + $reverse['drawRate'];
+                    $totalsB['draws'] += $forward['drawRate'] + $reverse['drawRate'];
+                    $totalsA['rounds'] += $forward['avgRounds'] + $reverse['avgRounds'];
+                    $totalsB['rounds'] += $forward['avgRounds'] + $reverse['avgRounds'];
+                }
+
+                $denominator = count($equipmentCombos) * 2;
+                $winsA = $totalsA['wins'] / $denominator;
+                $winsB = $totalsB['wins'] / $denominator;
+                $draws = $totalsA['draws'] / $denominator;
+                $rounds = $totalsA['rounds'] / $denominator;
+
+                $matrix[$buildA['id']][$buildB['id']] = [$winsA, $draws];
+                $matrix[$buildB['id']][$buildA['id']] = [$winsB, $draws];
+
+                $this->assertEqualsWithDelta(1.0, $winsA + $winsB + $draws, 0.000001);
+                $this->assertEqualsWithDelta($rounds, $totalsB['rounds'] / $denominator, 0.000001);
+            }
+        }
+
+        fwrite(STDOUT, "\n=== FULL BUILD MATRIX: ATTACK/DEFENSE PAIRS ===\n");
+        fwrite(STDOUT, "Each cell = row build wins / draws; each pair averages 8 gear matchups, mirrored, 100 fights each.\n");
+        fwrite(STDOUT, "Build IDs are attack/defense: ST stable, CR crit, HY hybrid, TK tank, DG dodge, UN universal.\n");
+        fwrite(STDOUT, str_pad('BUILD', 8));
+        foreach ($builds as $build) {
+            fwrite(STDOUT, str_pad($build['id'], 11));
+        }
+        fwrite(STDOUT, "\n");
+
+        foreach ($builds as $rowBuild) {
+            fwrite(STDOUT, str_pad($rowBuild['id'], 8));
+            foreach ($builds as $columnBuild) {
+                if ($rowBuild['id'] === $columnBuild['id']) {
+                    fwrite(STDOUT, str_pad('--', 11));
+                    continue;
+                }
+                [$winRate, $drawRate] = $matrix[$rowBuild['id']][$columnBuild['id']];
+                fwrite(STDOUT, str_pad(sprintf('%2.0f/%2.0f', $winRate * 100, $drawRate * 100), 11));
+            }
+            fwrite(STDOUT, "\n");
+        }
+
+        fwrite(STDOUT, "=== END FULL BUILD MATRIX ===\n\n");
+        $this->assertCount(8, $equipmentCombos);
+        $this->assertSame(36, (count($builds) * (count($builds) - 1)) / 2);
     }
 }

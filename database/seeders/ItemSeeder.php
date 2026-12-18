@@ -33,7 +33,7 @@ class ItemSeeder extends Seeder
         $this->createWeapon(1, $this->swordArgs(1), 'Steadfast Sword', 'stable', 9, 11, 0, 0, 8, 0, 1);
         $this->createWeapon(2, $this->axeArgs(1), 'Steadfast Axe', 'stable', 9, 11, 0, 0, 8, 0, 1);
         $this->createWeapon(22, $this->twoHandedArgs(1), 'Steadfast Battleaxe', 'stable', 11.7, 14.3, 0, 0, 8, 0, 1);
-        $this->createDagger(25, 'Steadfast Dagger', 'stable', 4.5, 5.5, 0, 0, 8, 0, 5, 20, 1);
+        $this->createDagger(25, 'Steadfast Dagger', 'stable', 4.5, 5.5, 0, 0, 8, 0, 7, 20, 1);
     }
 
     private function createCritItems(): void
@@ -41,15 +41,15 @@ class ItemSeeder extends Seeder
         $this->createWeapon(3, $this->swordArgs(1), 'Executioner Sword', 'crit', 7.0, 9.0, 10.0, 5.0, 4, 4, 1);
         $this->createWeapon(4, $this->axeArgs(1), 'Executioner Axe', 'crit', 7.0, 9.0, 10.0, 5.0, 4, 4, 1);
         $this->createWeapon(23, $this->twoHandedArgs(1), 'Executioner Battleaxe', 'crit', 9.1, 11.7, 13.0, 5.0, 4, 4, 1);
-        $this->createDagger(26, 'Executioner Dagger', 'crit', 3.5, 4.5, 5.0, 5.0, 4, 4, 5, 20, 1);
+        $this->createDagger(26, 'Executioner Dagger', 'crit', 3.5, 4.5, 5.0, 5.0, 4, 4, 7, 20, 1);
     }
 
     private function createHybridItems(): void
     {
-        $this->createWeapon(5, $this->swordArgs(1), 'Versatile Sword', 'hybrid', 8.5, 10.5, 4.5, 3.0, 6, 2, 1);
-        $this->createWeapon(6, $this->axeArgs(1), 'Versatile Axe', 'hybrid', 8.5, 10.5, 4.5, 3.0, 6, 2, 1);
-        $this->createWeapon(24, $this->twoHandedArgs(1), 'Versatile Battleaxe', 'hybrid', 11.05, 13.65, 5.5, 3.0, 6, 2, 1);
-        $this->createDagger(27, 'Versatile Dagger', 'hybrid', 4.25, 5.25, 2.25, 3.0, 6, 2, 5, 20, 1);
+        $this->createWeapon(5, $this->swordArgs(1), 'Versatile Sword', 'hybrid', 8.925, 10.99, 4.75, 4.25, 6, 2, 1);
+        $this->createWeapon(6, $this->axeArgs(1), 'Versatile Axe', 'hybrid', 8.925, 10.99, 4.75, 4.25, 6, 2, 1);
+        $this->createWeapon(24, $this->twoHandedArgs(1), 'Versatile Battleaxe', 'hybrid', 11.6025, 14.29, 5.75, 4.25, 6, 2, 1);
+        $this->createDagger(27, 'Versatile Dagger', 'hybrid', 4.25, 5.25, 2.25, 3.0, 6, 2, 7, 20, 1);
     }
 
     private function createStableItemsLvl2(): void
@@ -57,7 +57,7 @@ class ItemSeeder extends Seeder
         $this->createWeapon(31, $this->swordArgs(2), 'Steadfast Sword II', 'stable', 13.5, 16.5, 0, 0, 12, 0, 2);
         $this->createWeapon(32, $this->axeArgs(2), 'Steadfast Axe II', 'stable', 13.5, 16.5, 0, 0, 12, 0, 2);
         $this->createWeapon(52, $this->twoHandedArgs(2), 'Steadfast Battleaxe II', 'stable', 17.55, 21.45, 0, 0, 12, 0, 2);
-        $this->createDagger(55, 'Steadfast Dagger II', 'stable', 6.75, 8.25, 0, 0, 12, 0, 8, 30, 2);
+        $this->createDagger(55, 'Steadfast Dagger II', 'stable', 6.75, 8.25, 0, 0, 12, 0, 11, 30, 2);
     }
 
     private function createCritItemsLvl2(): void
@@ -65,7 +65,7 @@ class ItemSeeder extends Seeder
         $this->createWeapon(33, $this->swordArgs(2), 'Executioner Sword II', 'crit', 10.5, 13.5, 15.0, 5.0, 6, 6, 2);
         $this->createWeapon(34, $this->axeArgs(2), 'Executioner Axe II', 'crit', 10.5, 13.5, 15.0, 5.0, 6, 6, 2);
         $this->createWeapon(53, $this->twoHandedArgs(2), 'Executioner Battleaxe II', 'crit', 13.65, 17.55, 19.5, 5.0, 6, 6, 2);
-        $this->createDagger(56, 'Executioner Dagger II', 'crit', 5.25, 6.75, 7.5, 5.0, 6, 6, 8, 30, 2);
+        $this->createDagger(56, 'Executioner Dagger II', 'crit', 5.25, 6.75, 7.5, 5.0, 6, 6, 11, 30, 2);
     }
 
     private function createHybridItemsLvl2(): void
@@ -73,7 +73,7 @@ class ItemSeeder extends Seeder
         $this->createWeapon(35, $this->swordArgs(2), 'Versatile Sword II', 'hybrid', 12.75, 15.75, 6.75, 3.0, 9, 3, 2);
         $this->createWeapon(36, $this->axeArgs(2), 'Versatile Axe II', 'hybrid', 12.75, 15.75, 6.75, 3.0, 9, 3, 2);
         $this->createWeapon(54, $this->twoHandedArgs(2), 'Versatile Battleaxe II', 'hybrid', 16.575, 20.475, 8.25, 3.0, 9, 3, 2);
-        $this->createDagger(57, 'Versatile Dagger II', 'hybrid', 6.375, 7.875, 3.375, 3.0, 9, 3, 8, 30, 2);
+        $this->createDagger(57, 'Versatile Dagger II', 'hybrid', 6.375, 7.875, 3.375, 3.0, 9, 3, 11, 30, 2);
     }
 
     private function swordArgs(int $level = 1): array
@@ -129,7 +129,7 @@ class ItemSeeder extends Seeder
         ItemModel::updateOrCreate(['id' => $id], $args);
     }
 
-    private function createDagger($id, $name, $arch, $min, $max, $flat, $cc, $requiredStrength = 4, $requiredWit = 0, $parryRating = 5, $blockBreak = 20, $requiredLevel = 1)
+    private function createDagger($id, $name, $arch, $min, $max, $flat, $cc, $requiredStrength = 4, $requiredWit = 0, $parryRating = 7, $blockBreak = 20, $requiredLevel = 1)
     {
         ItemModel::updateOrCreate(
             ['id' => $id],
@@ -163,7 +163,7 @@ class ItemSeeder extends Seeder
         ]);
         ItemModel::updateOrCreate(['id' => 9], [
             'name' => 'Versatile Seal', 'type' => 'seal', 'archetype' => 'hybrid',
-            'min_damage' => 0.65, 'max_damage' => 0.7, 'flat_crit_bonus' => 0.4, 'crit_chance_bonus' => 0.6, 'required_strength' => 6, 'required_wit' => 2, 'required_level' => 1
+            'min_damage' => 0.65, 'max_damage' => 0.7, 'flat_crit_bonus' => 0.425, 'crit_chance_bonus' => 0.675, 'required_strength' => 6, 'required_wit' => 2, 'required_level' => 1
         ]);
     }
 
@@ -195,7 +195,7 @@ class ItemSeeder extends Seeder
         ]);
         ItemModel::updateOrCreate(['id' => 30], [
             'name' => 'Balanced Shield', 'type' => 'shield', 'archetype' => 'universal',
-            'block_rating' => 40, 'ad_armor' => 1.0, 'dodge_bonus' => 1.5, 'hp_multiplier' => 0.10, 'defensive_ap_bonus' => 1, 'required_constitution' => 6, 'required_level' => 1
+            'block_rating' => 40, 'ad_armor' => 0.75, 'dodge_bonus' => 1.5, 'hp_multiplier' => 0.10, 'defensive_ap_bonus' => 1, 'required_constitution' => 6, 'required_level' => 1
         ]);
     }
 
@@ -220,7 +220,7 @@ class ItemSeeder extends Seeder
         $archetypes = [
             'Tank' => ['prefix' => 'Guardian', 'archetype' => 'tank', 'ad' => 6.00, 'dodge' => 0.0, 'con' => 8, 'dex' => 0, 'start_id' => 10],
             'Dodge' => ['prefix' => 'Shadow', 'archetype' => 'dodge', 'ad' => 0.00, 'dodge' => 12.0, 'con' => 4, 'dex' => 4, 'start_id' => 14],
-            'Universal' => ['prefix' => 'Balanced', 'archetype' => 'universal', 'ad' => 4.00, 'dodge' => 2.5, 'con' => 6, 'dex' => 2, 'start_id' => 18],
+            'Universal' => ['prefix' => 'Balanced', 'archetype' => 'universal', 'ad' => 3.4, 'dodge' => 2.5, 'con' => 6, 'dex' => 2, 'start_id' => 18],
         ];
 
         $subtypes = [

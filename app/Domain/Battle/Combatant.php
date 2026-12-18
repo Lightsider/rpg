@@ -55,7 +55,7 @@ interface Combatant
     public function getLevel(): int;
     public function calculateDodgeChance(?TargetZone $zone = null, ?CombatRatingConfig $ratingConfig = null): float;
     public function calculateParryChance(?CombatRatingConfig $ratingConfig = null): float;
-    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null): float;
+    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null, ?Weapon $attackingWeapon = null): float;
     public function calculateCritFlatBonus(): float;
     public function calculateStrengthBonus(): float;
 
@@ -88,10 +88,10 @@ interface Combatant
     public function getDodgeSuccessStreak(): int;
     public function recordDodgeSuccess(): void;
     public function recordDodgeFailure(): void;
-    public function getCritFailStreak(): int;
-    public function getCritSuccessStreak(): int;
-    public function recordCritSuccess(): void;
-    public function recordCritFailure(): void;
+    public function getCritFailStreak(?Weapon $weapon = null): int;
+    public function getCritSuccessStreak(?Weapon $weapon = null): int;
+    public function recordCritSuccess(?Weapon $weapon = null): void;
+    public function recordCritFailure(?Weapon $weapon = null): void;
     public function getMaxDamageFailStreak(): int;
     public function getMaxDamageSuccessStreak(): int;
     public function recordMaxDamageSuccess(): void;

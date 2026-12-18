@@ -9,6 +9,7 @@ use App\Domain\Equipment\Equipment;
 use App\Domain\Equipment\EquipmentSlot;
 use App\Domain\Seal\Seal;
 use App\Domain\Weapon\Weapon;
+use App\Domain\Weapon\Dagger;
 use App\Domain\Weapon\DamageType;
 use App\Domain\Battle\TargetZone;
 use App\Domain\Armor\ArmorSubtype;
@@ -62,6 +63,8 @@ class Character implements Combatant, \JsonSerializable
         private int $dodgeSuccessStreak = 0,
         private int $critFailStreak = 0,
         private int $critSuccessStreak = 0,
+        private int $daggerCritFailStreak = 0,
+        private int $daggerCritSuccessStreak = 0,
         private int $maxDamageFailStreak = 0,
         private int $maxDamageSuccessStreak = 0,
         private int $penetrationFailStreak = 0,
@@ -327,24 +330,34 @@ class Character implements Combatant, \JsonSerializable
         $this->dodgeSuccessStreak = 0;
     }
 
-    public function getCritFailStreak(): int
+    public function getCritFailStreak(?Weapon $weapon = null): int
     {
-        return $this->critFailStreak;
+        return $weapon instanceof Dagger ? $this->daggerCritFailStreak : $this->critFailStreak;
     }
 
-    public function getCritSuccessStreak(): int
+    public function getCritSuccessStreak(?Weapon $weapon = null): int
     {
-        return $this->critSuccessStreak;
+        return $weapon instanceof Dagger ? $this->daggerCritSuccessStreak : $this->critSuccessStreak;
     }
 
-    public function recordCritSuccess(): void
+    public function recordCritSuccess(?Weapon $weapon = null): void
     {
+        if ($weapon instanceof Dagger) {
+            $this->daggerCritSuccessStreak++;
+            $this->daggerCritFailStreak = 0;
+            return;
+        }
         $this->critSuccessStreak++;
         $this->critFailStreak = 0;
     }
 
-    public function recordCritFailure(): void
+    public function recordCritFailure(?Weapon $weapon = null): void
     {
+        if ($weapon instanceof Dagger) {
+            $this->daggerCritFailStreak++;
+            $this->daggerCritSuccessStreak = 0;
+            return;
+        }
         $this->critFailStreak++;
         $this->critSuccessStreak = 0;
     }
@@ -441,6 +454,8 @@ class Character implements Combatant, \JsonSerializable
         $this->dodgeSuccessStreak = 0;
         $this->critFailStreak = 0;
         $this->critSuccessStreak = 0;
+        $this->daggerCritFailStreak = 0;
+        $this->daggerCritSuccessStreak = 0;
         $this->maxDamageFailStreak = 0;
         $this->maxDamageSuccessStreak = 0;
         $this->penetrationFailStreak = 0;
@@ -528,11 +543,11 @@ class Character implements Combatant, \JsonSerializable
         };
     }
 
-    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null): float
+    public function calculateCritChance(?CombatRatingConfig $ratingConfig = null, ?Weapon $attackingWeapon = null): float
     {
         $baseK = $ratingConfig?->critK ?? CombatFormulas::CRIT_RATING_K;
         $k = CombatFormulas::ratingK($baseK, $this->level);
-        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment, $baseK);
+        $rating = CombatFormulas::critRating($this->wit, $this->level, $this->equipment, $baseK, $attackingWeapon ?? $this->getWeaponForCombat());
         return CombatFormulas::ratingToChance($rating, $k);
     }
 

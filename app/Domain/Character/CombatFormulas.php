@@ -104,13 +104,20 @@ class CombatFormulas
         return $rating;
     }
 
-    public static function critRating(int $wit, int $level, Equipment $equipment, ?float $baseK = null): float
+    public static function critRating(int $wit, int $level, Equipment $equipment, ?float $baseK = null, ?Weapon $attackingWeapon = null): float
     {
         $baseK ??= self::CRIT_RATING_K;
         $k = self::ratingK($baseK, $level);
-        $rating = self::chanceToRating(self::critChance($wit, $level), $k);
+        $isDaggerAttack = $attackingWeapon instanceof \App\Domain\Weapon\Dagger;
+        $rating = $isDaggerAttack ? 0.0 : self::chanceToRating(self::critChance($wit, $level), $k);
 
         foreach ($equipment->getAllEquipped() as $item) {
+            if ($item instanceof \App\Domain\Weapon\Dagger && !$isDaggerAttack) {
+                continue;
+            }
+            if ($isDaggerAttack && $item !== $attackingWeapon) {
+                continue;
+            }
             $chanceBonus = match (true) {
                 $item instanceof Weapon, $item instanceof Seal => $item->getCritChanceBonus() / 100,
                 default => 0.0,
