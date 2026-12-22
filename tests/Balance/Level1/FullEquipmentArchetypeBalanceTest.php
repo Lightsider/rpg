@@ -51,6 +51,7 @@ use PHPUnit\Framework\TestCase;
 class FullEquipmentArchetypeBalanceTest extends TestCase
 {
     private const int BATTLES_PER_TEST = 100;
+    private const float TEST_SHIELD_HP_MULTIPLIER = 0.05;
 
     private RoundResolver $resolver;
 
@@ -244,19 +245,46 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         return ['weapon' => $weapon, 'seals' => $seals];
     }
 
+    private function createTestShield(string $name, int $blockResistRating, float $adArmor, float $dodgeBonus): Shield
+    {
+        return new class($name, $blockResistRating, $adArmor, $dodgeBonus, self::TEST_SHIELD_HP_MULTIPLIER) extends Shield {
+            public function __construct(
+                string $name,
+                int $blockResistRating,
+                float $adArmor,
+                float $dodgeBonus,
+                private readonly float $testHpMultiplier,
+            ) {
+                parent::__construct(
+                    id: rand(1000, 9000),
+                    name: $name,
+                    blockResistRating: $blockResistRating,
+                    pierceDamageReduction: 0.0,
+                    adArmor: $adArmor,
+                    dodgeBonus: $dodgeBonus,
+                );
+            }
+
+            public function getMaxHpMultiplier(): float
+            {
+                return $this->testHpMultiplier;
+            }
+        };
+    }
+
     private function createTankDefense(string $offhandBase, string $archetype): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Tank Helm', 5.4, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Chest', 5.4, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Legs', 5.4, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
-            new Armor(rand(100, 900), 'Tank Arms', 5.4, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Helm', 4.4, 0.0, ArmorSubtype::HELMET, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Chest', 4.4, 0.0, ArmorSubtype::BODY, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Legs', 4.4, 0.0, ArmorSubtype::BOOTS, 0, 0, 0, 8),
+            new Armor(rand(100, 900), 'Tank Arms', 4.4, 0.0, ArmorSubtype::GLOVES, 0, 0, 0, 8),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
             $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Tank Shield', 40, 0.10, 0, 1.8, 0.0);
+            $offhand = $this->createTestShield('Tank Shield', 40, 1.6, 0.0);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -273,7 +301,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         if ($offhandBase === 'DAGGER')
             $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Dodge Shield', 40, 0.10, 0, 0.0, 5.0);
+            $offhand = $this->createTestShield('Dodge Shield', 40, 0.0, 5.0);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -290,7 +318,7 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
         if ($offhandBase === 'DAGGER')
             $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = new Shield(rand(1000, 9000), 'Uni Shield', 40, 0.10, 0, 0.75, 1.5);
+            $offhand = $this->createTestShield('Uni Shield', 40, 0.75, 1.5);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
@@ -438,7 +466,6 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
                 targetZone: $zones[array_rand($zones)]
             ));
             $char->registerOffhandAttackUsage();
-            $char->spendAP(1);
         }
 
         // Defense — all characters block with remaining AP

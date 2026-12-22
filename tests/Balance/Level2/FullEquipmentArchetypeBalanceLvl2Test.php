@@ -394,7 +394,6 @@ class FullEquipmentArchetypeBalanceLvl2Test extends TestCase
                 targetZone: $zones[array_rand($zones)]
             ));
             $char->registerOffhandAttackUsage();
-            $char->spendAP(1);
         }
 
         // Defense — all characters block with remaining AP

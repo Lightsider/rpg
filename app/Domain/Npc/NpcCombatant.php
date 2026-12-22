@@ -204,13 +204,10 @@ class NpcCombatant implements Combatant, \JsonSerializable
 
     public function canQueueOffhandAttack(): bool
     {
-        if ($this->isCommitted || $this->currentActionPoints <= 0) {
+        if ($this->isCommitted) {
             return false;
         }
-        if (!$this->hasDagger()) {
-            return false;
-        }
-        return $this->offhandAttackPointsUsed < 1;
+        return $this->hasDagger() && $this->offhandAttackPointsUsed < $this->getBonusOffhandAP();
     }
 
     public function canSpendAP(int $cost): bool
@@ -274,9 +271,6 @@ class NpcCombatant implements Combatant, \JsonSerializable
         foreach ($this->equipment->getAllEquipped() as $item) {
             if (method_exists($item, 'getDefensiveAPBonus')) {
                 $totalBonusAP += $item->getDefensiveAPBonus();
-            }
-            if (method_exists($item, 'getOffHandAPBonus')) {
-                $totalBonusAP += $item->getOffHandAPBonus();
             }
         }
 

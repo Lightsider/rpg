@@ -214,7 +214,6 @@ class WeaponBalanceTest extends TestCase
                     while ($char->canQueueOffhandAttack()) {
                         $battle->queueAction(new TurnAction($char->getId(), ActionType::ATTACK_OFFHAND, $zones[array_rand($zones)]));
                         $char->registerOffhandAttackUsage();
-                        $char->spendAP(1);
                         if ($char->getId() === 1) { $totalAttacksA++; } else { $totalAttacksB++; }
                     }
                     while ($char->canQueueDefense()) {

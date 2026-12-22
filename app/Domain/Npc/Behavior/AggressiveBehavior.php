@@ -80,9 +80,7 @@ class AggressiveBehavior extends BaseHeuristicBehavior
 
         if ($hasMoved || !$map->isAdjacent($npc->getX(), $npc->getY(), $target->getX(), $target->getY())) {
             // Cannot attack, dump into blocks.
-            // If we moved, we only have remaining baseAp. If we didn't move, we have baseAp + bonusOffhandAp.
-            $blocksCount = $hasMoved ? $baseAp : ($baseAp + $bonusOffhandAp);
-            return $this->createBlockActions($npc, $blocksCount);
+            return $this->createBlockActions($npc, $baseAp);
         }
 
         $expectedIncoming = $this->calculateExpectedIncomingDamage($npc, $battle, 1);

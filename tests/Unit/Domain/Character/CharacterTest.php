@@ -8,6 +8,7 @@ use App\Domain\Character\Character;
 use App\Domain\DomainException;
 use App\Domain\Weapon\Weapon;
 use App\Domain\Weapon\DamageType;
+use App\Domain\Weapon\Dagger;
 use PHPUnit\Framework\TestCase;
 
 class CharacterTest extends TestCase
@@ -101,6 +102,32 @@ class CharacterTest extends TestCase
         $this->assertEquals(3, $character->getCurrentActionPoints());
         $this->assertFalse($character->isCommitted());
         $this->assertTrue($character->canQueueAttack());
+    }
+
+    public function test_dagger_bonus_ap_is_reserved_for_offhand_attack_and_keeps_base_ap_for_block(): void
+    {
+        $character = $this->createCharacter();
+        $character->getEquipment()->setItem(
+            \App\Domain\Equipment\EquipmentSlot::OFF_HAND,
+            new Dagger(2, 'Dagger', 4, 5)
+        );
+
+        $character->resetRoundState();
+
+        $this->assertSame(3, $character->getCurrentActionPoints());
+        $character->registerAttackUsage();
+        $character->spendAP(1);
+        $character->registerAttackUsage();
+        $character->spendAP(1);
+
+        $this->assertTrue($character->canQueueOffhandAttack());
+        $character->registerOffhandAttackUsage();
+        $this->assertFalse($character->canQueueOffhandAttack());
+        $this->assertSame(1, $character->getCurrentActionPoints());
+
+        $this->assertTrue($character->canQueueDefense());
+        $character->spendAP(1);
+        $this->assertSame(0, $character->getCurrentActionPoints());
     }
 
     public function test_reset_all_streaks_includes_parry(): void

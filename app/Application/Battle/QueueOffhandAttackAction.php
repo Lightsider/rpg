@@ -16,8 +16,6 @@ use App\Application\Contracts\TransactionInterface;
  */
 class QueueOffhandAttackAction
 {
-    private const int ATTACK_AP_COST = 1;
-
     public function __construct(
         private readonly BattleRepositoryInterface $battleRepository,
         private readonly ?TransactionInterface $transaction = null
@@ -67,7 +65,6 @@ class QueueOffhandAttackAction
 
             $battle->queueAction($action);
 
-            $character->spendAP(self::ATTACK_AP_COST);
             $character->registerOffhandAttackUsage();
 
             $this->battleRepository->save($battle);
