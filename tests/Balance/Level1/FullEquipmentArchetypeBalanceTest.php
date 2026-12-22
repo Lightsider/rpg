@@ -309,16 +309,16 @@ class FullEquipmentArchetypeBalanceTest extends TestCase
     private function createUniDefense(string $offhandBase, string $archetype): array
     {
         $armor = [
-            new Armor(rand(100, 900), 'Uni Helm', 3.4, 2.5, ArmorSubtype::HELMET, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Chest', 3.4, 2.5, ArmorSubtype::BODY, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Legs', 3.4, 2.5, ArmorSubtype::BOOTS, 0, 0, 6, 2),
-            new Armor(rand(100, 900), 'Uni Arms', 3.4, 2.5, ArmorSubtype::GLOVES, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Helm', 3.23, 2.375, ArmorSubtype::HELMET, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Chest', 3.23, 2.375, ArmorSubtype::BODY, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Legs', 3.23, 2.375, ArmorSubtype::BOOTS, 0, 0, 6, 2),
+            new Armor(rand(100, 900), 'Uni Arms', 3.23, 2.375, ArmorSubtype::GLOVES, 0, 0, 6, 2),
         ];
         $offhand = null;
         if ($offhandBase === 'DAGGER')
             $offhand = $this->createDagger($archetype);
         elseif ($offhandBase === 'SHIELD')
-            $offhand = $this->createTestShield('Uni Shield', 40, 0.75, 1.5);
+            $offhand = $this->createTestShield('Uni Shield', 40, 0.7125, 1.425);
 
         return ['armor' => $armor, 'offhand' => $offhand];
     }
