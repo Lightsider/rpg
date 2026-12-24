@@ -1,5 +1,5 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import GameLayout from '@/Layouts/GameLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, onMounted } from 'vue';
 import { getFightState } from '@/api/gameApi';
@@ -32,150 +32,143 @@ const fetchBattle = async () => {
 onMounted(() => {
     fetchBattle();
 });
-
-const getParticipantName = (id) => {
-    const p = battle.value?.participants.find(p => p.character_id === id);
-    return p ? p.name : `Character #${id}`;
-};
 </script>
 
 <template>
     <Head :title="`Battle #${fightId} Log`" />
 
-    <AuthenticatedLayout>
+    <GameLayout>
         <template #header>
             <div class="flex justify-between items-center">
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                <h2 class="font-display text-lg tracking-wider text-rpg-gold uppercase">
                     Battle Record #{{ fightId }}
                 </h2>
-                <Link 
+                <Link
                     :href="route('fights.history')"
-                    class="text-sm font-medium text-gray-500 hover:text-gray-700 underline"
+                    class="rpg-btn px-3 py-1.5 text-xs font-semibold uppercase tracking-wider"
                 >
                     &larr; Back to History
                 </Link>
             </div>
         </template>
 
-        <div class="py-12">
-            <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                
-                <div v-if="loading" class="bg-white p-6 rounded-lg text-center py-10">
-                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500 mx-auto"></div>
-                    <p class="mt-4 text-gray-500">Retrieving battle record...</p>
+        <div class="py-10">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                <div v-if="loading" class="rpg-panel p-10 text-center">
+                    <div class="animate-spin rounded-full h-9 w-9 border-2 border-rpg-wood border-t-rpg-gold mx-auto"></div>
+                    <p class="mt-4 text-xs font-mono uppercase tracking-wider text-rpg-muted">
+                        Retrieving battle record...
+                    </p>
                 </div>
 
-                <div v-else-if="error" class="bg-red-50 border-l-4 border-red-400 p-4 rounded text-red-700">
-                    {{ error }}
-                    <div class="mt-2">
-                        <Link :href="route('fights.history')" class="font-bold underline">Return to History</Link>
+                <div v-else-if="error" class="rpg-panel border-rpg-wax-red-bright/60 bg-rpg-wax-red/10 p-5 text-[#f3a6a0]">
+                    <p class="text-sm">{{ error }}</p>
+                    <div class="mt-3">
+                        <Link :href="route('fights.history')" class="text-xs font-semibold underline text-rpg-gold">
+                            Return to History
+                        </Link>
                     </div>
                 </div>
 
                 <template v-else-if="battle">
                     <!-- Battle Meta Info -->
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="rpg-panel overflow-hidden">
+                        <div class="rpg-panel-head px-5 py-2.5 flex items-center justify-between">
+                            <span>Сводка боя</span>
+                            <span class="rpg-badge" :class="battle.status === 'finished' ? 'rpg-badge-ready' : 'rpg-badge-wait'">
+                                {{ battle.status }}
+                            </span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <h3 class="text-sm font-medium text-gray-500 uppercase">Match Info</h3>
-                                <p class="mt-1 text-lg font-semibold text-gray-900">
-                                    Status: <span class="capitalize">{{ battle.status }}</span>
+                                <div class="text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim mb-1">
+                                    Match Info
+                                </div>
+                                <p class="text-base font-semibold text-rpg-text capitalize">
+                                    Status: {{ battle.status }}
                                 </p>
-                                <p class="text-sm text-gray-600">
+                                <p class="text-xs font-mono text-rpg-muted mt-1">
                                     Total Rounds: {{ battle.round }}
                                 </p>
                             </div>
                             <div>
-                                <h3 class="text-sm font-medium text-gray-500 uppercase">Participants</h3>
-                                <div class="mt-2 flex flex-wrap gap-2">
-                                    <div 
-                                        v-for="p in battle.participants" 
+                                <div class="text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim mb-2">
+                                    Participants
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    <div
+                                        v-for="p in battle.participants"
                                         :key="p.character_id"
-                                        class="flex items-center space-x-2 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg"
+                                        class="flex items-center gap-2 bg-rpg-inset border border-rpg-wood border-l-2 px-3 py-1.5 rounded-sm text-xs"
+                                        :class="p.team === 'blue' ? 'border-l-rpg-cobalt-bright' : 'border-l-rpg-wax-red-bright'"
                                     >
-                                        <span class="text-indigo-700 font-bold font-mono text-xs">{{ p.team ?? '?' }}</span>
-                                        <span class="text-gray-900 font-medium">{{ p.name }}</span>
-                                        <span class="text-gray-400 text-xs">({{ p.hp }}/{{ p.max_hp }} HP)</span>
+                                        <span class="font-mono text-[10px] uppercase text-rpg-muted">{{ p.team ?? '?' }}</span>
+                                        <span class="text-rpg-text font-semibold">{{ p.name }}</span>
+                                        <span class="font-mono text-[11px] text-rpg-muted">({{ p.hp }}/{{ p.max_hp }} HP)</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Battle Rewards (Regards) -->
-                    <div v-if="battle.status === 'finished'" class="bg-white overflow-hidden shadow-sm sm:rounded-lg mt-6">
-                        <div class="p-6">
-                            <h3 class="text-xs font-black text-gray-400 uppercase tracking-widest mb-4 border-b pb-2">Battle Statistics & Rewards (Regards)</h3>
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                <div 
-                                    v-for="p in battle.participants" 
-                                    :key="`reward-${p.character_id}`"
-                                    class="p-4 border rounded-lg bg-gray-50 flex flex-col justify-between"
-                                    :class="p.hp > 0 ? 'border-green-100 bg-green-50/30' : 'border-gray-200'"
-                                >
-                                    <div class="flex items-center justify-between mb-3">
-                                        <span class="font-bold text-gray-900">{{ p.name }}</span>
-                                        <span v-if="p.hp > 0" class="text-[10px] font-black uppercase bg-green-100 text-green-700 px-1.5 py-0.5 rounded tracking-tighter">Winner</span>
-                                        <span v-else class="text-[10px] font-black uppercase bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded tracking-tighter">Defeated</span>
+                    <!-- Battle Rewards -->
+                    <div v-if="battle.status === 'finished'" class="rpg-panel overflow-hidden">
+                        <div class="rpg-panel-head px-5 py-2.5">
+                            Battle Statistics &amp; Rewards
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div
+                                v-for="p in battle.participants"
+                                :key="`reward-${p.character_id}`"
+                                class="p-4 bg-rpg-card border border-rpg-wood rounded-sm flex flex-col justify-between"
+                                :class="p.hp > 0 ? 'border-l-2 border-l-[#4b8a62]' : 'opacity-85'"
+                            >
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="font-display text-sm text-rpg-text">{{ p.name }}</span>
+                                    <span v-if="p.hp > 0" class="rpg-badge rpg-badge-ready">Winner</span>
+                                    <span v-else class="rpg-badge text-rpg-muted">Defeated</span>
+                                </div>
+
+                                <div class="space-y-1.5 text-xs">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-rpg-muted">Experience</span>
+                                        <span class="font-mono font-bold text-rpg-gold">+{{ battle.rewards?.[p.character_id]?.xp || 0 }} XP</span>
                                     </div>
-                                    
-                                    <div class="space-y-2">
-                                        <div class="flex justify-between items-center text-sm">
-                                            <span class="text-gray-500">Experience</span>
-                                            <span class="font-black text-indigo-600">+{{ battle.rewards?.[p.character_id]?.xp || 0 }} XP</span>
-                                        </div>
-                                        <div class="flex justify-between items-center text-sm">
-                                            <span class="text-gray-500">Copper</span>
-                                            <span class="font-black text-yellow-600">+{{ battle.rewards?.[p.character_id]?.copper || 0 }} GC</span>
-                                        </div>
-                                        <div class="border-t border-gray-200 my-1"></div>
-                                        <div class="flex justify-between items-center text-sm">
-                                            <span class="text-gray-500">Damage Dealt</span>
-                                            <span class="font-black text-red-600">{{ battle.damage_summary?.[p.character_id]?.damage_dealt ?? 0 }}</span>
-                                        </div>
-                                        <div class="flex justify-between items-center text-sm">
-                                            <span class="text-gray-500">Damage Taken</span>
-                                            <span class="font-black text-blue-600">{{ battle.damage_summary?.[p.character_id]?.damage_taken ?? 0 }}</span>
-                                        </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-rpg-muted">Copper</span>
+                                        <span class="font-mono font-bold text-[#df9a6d]">+{{ battle.rewards?.[p.character_id]?.copper || 0 }} C</span>
+                                    </div>
+                                    <div class="border-t border-rpg-wood/70 my-1.5"></div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-rpg-muted">Damage Dealt</span>
+                                        <span class="font-mono font-bold text-rpg-wax-red-bright">{{ battle.damage_summary?.[p.character_id]?.damage_dealt ?? 0 }}</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-rpg-muted">Damage Taken</span>
+                                        <span class="font-mono font-bold text-rpg-cobalt-bright">{{ battle.damage_summary?.[p.character_id]?.damage_taken ?? 0 }}</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- The Battle Log -->
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                        <div class="p-6">
-                            <h3 class="text-lg font-bold text-gray-900 mb-6 border-b pb-4">Combat Log Feed</h3>
-                            
-                            <div class="max-h-[800px] overflow-y-auto pr-2 custom-scrollbar">
-                                <FightLog 
-                                    :fight-id="fightId"
-                                    :fight-status="battle.status"
-                                    :participants="battle.participants"
-                                />
-                            </div>
+                    <!-- Combat Log Chronicle -->
+                    <div class="rpg-panel overflow-hidden">
+                        <div class="rpg-panel-head px-5 py-2.5">
+                            Combat Log Feed
+                        </div>
+                        <div class="p-4">
+                            <FightLog
+                                :fight-id="fightId"
+                                :fight-status="battle.status"
+                                :fight-number="fightId"
+                                :participants="battle.participants"
+                                class="!h-auto max-h-[720px]"
+                            />
                         </div>
                     </div>
                 </template>
-
             </div>
         </div>
-    </AuthenticatedLayout>
+    </GameLayout>
 </template>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #e2e8f0;
-    border-radius: 10px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #cbd5e1;
-}
-</style>

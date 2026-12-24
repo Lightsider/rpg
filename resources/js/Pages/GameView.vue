@@ -6,9 +6,12 @@ import FightLog from '@/Components/Fight/FightLog.vue';
 import FightMap from '@/Components/Fight/FightMap.vue';
 import BlockSelector from '@/Components/Fight/BlockSelector.vue';
 import FightActionPanel from '@/Components/Fight/FightActionPanel.vue';
-import CurrencyDisplay from '@/Components/CurrencyDisplay.vue';
 import ChatPanel from '@/Components/Chat/ChatPanel.vue';
 import BattleSummaryModal from '@/Components/Fight/BattleSummaryModal.vue';
+import CharacterDossier from '@/Components/Game/CharacterDossier.vue';
+import LoadoutPanel from '@/Components/Game/LoadoutPanel.vue';
+import ShopPanel from '@/Components/Game/ShopPanel.vue';
+import LobbyPanel from '@/Components/Game/LobbyPanel.vue';
 import {
     getGameState,
     getAvailableFights,
@@ -607,6 +610,10 @@ const fetchLoadoutData = async () => {
     }
 };
 
+const handleUpdateLoadoutStat = ({ key, value }) => {
+    loadoutForm.value[key] = value;
+};
+
 const handleSaveLoadout = async () => {
     loadoutErrors.value = {};
     loadoutMessage.value = '';
@@ -777,256 +784,29 @@ onUnmounted(() => {
                     <!-- Character Panel (Shared or specific positions) -->
                     <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg md:col-span-1">
                         <div class="p-6 text-gray-900">
-                            <h3 class="text-lg font-bold mb-4 border-b pb-2">Your Character</h3>
-                            <div class="space-y-4">
-                                <div>
-                                    <div class="flex justify-between items-center mb-1">
-                                        <span class="text-gray-500 text-sm">Name</span>
-                                        <CurrencyDisplay :copper="gameState.character.currency_copper || 0" />
-                                    </div>
-                                    <div class="font-semibold text-xl">{{ gameState.character.name }}</div>
-                                </div>
-                                <div class="bg-indigo-50 p-3 rounded">
-                                    <div class="flex justify-between items-center mb-2">
-                                        <div>
-                                            <span class="font-medium text-indigo-800">Level {{ gameState.character.level ?? 1 }}</span>
-                                        </div>
-                                        <div class="text-indigo-600 text-xs font-semibold">
-                                            {{ gameState.character.experience ?? 0 }}
-                                            <span v-if="gameState.character.xp_next_level">/ {{ gameState.character.xp_next_level }}</span>
-                                            XP
-                                        </div>
-                                    </div>
-                                    <div v-if="gameState.character.xp_next_level" class="w-full bg-indigo-200 rounded-full h-1.5 mt-1 relative overflow-hidden">
-                                        <div class="bg-indigo-600 h-1.5 rounded-full transition-all duration-500" 
-                                             :style="{ width: Math.min(100, (gameState.character.experience / gameState.character.xp_next_level) * 100) + '%' }">
-                                        </div>
-                                    </div>
-                                    <div v-if="gameState.character.sublevels_count" class="flex gap-1.5 mt-3 px-0.5">
-                                        <div 
-                                            v-for="i in gameState.character.sublevels_count" 
-                                            :key="i"
-                                            class="flex-1 h-1.5 rounded-full transition-all duration-500"
-                                            :class="i <= gameState.character.sublevel_index ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]' : 'bg-indigo-100'"
-                                            :title="`Sublevel ${i} of ${gameState.character.sublevels_count}`"
-                                        ></div>
-                                    </div>
-                                </div>
-                                <div class="flex justify-between items-center bg-gray-50 p-3 rounded">
-                                    <span class="font-medium">Health</span>
-                                    <span class="text-green-600 font-bold">{{ gameState.character.hp }} / {{ gameState.character.max_hp }}</span>
-                                </div>
-                                <div class="grid grid-cols-2 gap-4 text-sm bg-gray-50 p-3 rounded">
-                                    <div>
-                                        <div class="text-gray-500 text-xs">Strength</div>
-                                        <div class="font-bold">{{ gameState.character.stats.strength }}</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-gray-500 text-xs">Dexterity</div>
-                                        <div class="font-bold">{{ gameState.character.stats.dexterity }}</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-gray-500 text-xs">Constitution</div>
-                                        <div class="font-bold">{{ gameState.character.stats.constitution }}</div>
-                                    </div>
-                                    <div>
-                                        <div class="text-gray-500 text-xs">Wit</div>
-                                        <div class="font-bold">{{ gameState.character.stats.wit }}</div>
-                                    </div>
-                                </div>
-                                <div v-if="gameState.character.unallocated_stats > 0" class="bg-yellow-50 text-yellow-800 p-2 rounded text-center text-sm font-semibold border border-yellow-200">
-                                    {{ gameState.character.unallocated_stats }} Unallocated Stat Points!
-                                </div>
-                                <div>
-                                    <span class="text-gray-500 text-sm">Weapon</span>
-                                    <div class="capitalize text-gray-700 font-medium">{{ gameState.character.weapon ? (typeof gameState.character.weapon === 'string' ? gameState.character.weapon : gameState.character.weapon?.name) : 'Unarmed' }}</div>
-                                </div>
-                            </div>
+                            <CharacterDossier
+                                :character="gameState.character"
+                                :fight-state="fightState"
+                            />
 
                             <!-- Loadout editing only in Lobby -->
-                                                        <div v-if="!fightState" class="mt-6 border-t pt-4">
-                                <h4 class="text-sm font-semibold uppercase text-gray-500 mb-2 flex justify-between items-center">
-                                    Edit Loadout
-                                    <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">
-                                        {{ unallocatedStatsInForm }} points available
-                                    </span>
-                                </h4>
-                                <div v-if="!loadout.can_edit" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-3 mb-3">
-                                    {{ loadout.blocked_reason || 'Loadout editing is unavailable right now.' }}
-                                </div>
-                                <div v-if="loadoutErrors.general" class="text-sm text-red-600 mb-2">
-                                    {{ loadoutErrors.general }}
-                                </div>
-                                <div v-if="loadoutMessage" class="text-sm text-green-600 mb-2">
-                                    {{ loadoutMessage }}
-                                </div>
-                                <div class="space-y-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-600 mb-1">Strength</label>
-                                        <input v-model.number="loadoutForm.strength" type="number" class="w-full rounded border-gray-300 text-sm" :disabled="!loadout.can_edit || savingLoadout" />
-                                        <div v-if="loadoutErrors.strength" class="text-xs text-red-600 mt-1">{{ loadoutErrors.strength[0] }}</div>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-600 mb-1">Dexterity</label>
-                                        <input v-model.number="loadoutForm.dexterity" type="number" class="w-full rounded border-gray-300 text-sm" :disabled="!loadout.can_edit || savingLoadout" />
-                                        <div v-if="loadoutErrors.dexterity" class="text-xs text-red-600 mt-1">{{ loadoutErrors.dexterity[0] }}</div>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-600 mb-1">Constitution</label>
-                                        <input v-model.number="loadoutForm.constitution" type="number" class="w-full rounded border-gray-300 text-sm" :disabled="!loadout.can_edit || savingLoadout" />
-                                        <div v-if="loadoutErrors.constitution" class="text-xs text-red-600 mt-1">{{ loadoutErrors.constitution[0] }}</div>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-gray-600 mb-1">Wit</label>
-                                        <input v-model.number="loadoutForm.wit" type="number" class="w-full rounded border-gray-300 text-sm" :disabled="!loadout.can_edit || savingLoadout" />
-                                        <div v-if="loadoutErrors.wit" class="text-xs text-red-600 mt-1">{{ loadoutErrors.wit[0] }}</div>
-                                    </div>
-                                    <button @click="handleSaveLoadout" class="w-full bg-gray-900 hover:bg-gray-800 text-white py-2 rounded text-sm font-semibold disabled:opacity-60" :disabled="!loadout.can_edit || savingLoadout || unallocatedStatsInForm < 0">
-                                        {{ savingLoadout ? 'Saving...' : (unallocatedStatsInForm < 0 ? 'Not enough stat points' : 'Save Loadout') }}
-                                    </button>
-                                </div>
-
-                                <div class="mt-5 border-t pt-4">
-                                    <h4 class="text-xs font-semibold uppercase text-gray-500 mb-2">Equipment</h4>
-                                    <div class="grid grid-cols-2 gap-2">
-                                        <div class="bg-gray-50 p-3 rounded flex items-center justify-between">
-                                            <div>
-                                                <div class="text-[10px] uppercase text-gray-400">Main Hand</div>
-                                                <div class="font-medium text-gray-800">
-                                                    {{ loadout.equipment.main_hand ? loadout.equipment.main_hand.name : 'Empty' }}
-                                                </div>
-                                                <div v-if="loadout.equipment.main_hand" class="text-[10px] text-gray-500 mt-1">
-                                                    DMG {{ loadout.equipment.main_hand.min_damage }}-{{ loadout.equipment.main_hand.max_damage }}
-                                                    <span v-if="loadout.equipment.main_hand.damage_type">� {{ loadout.equipment.main_hand.damage_type }}</span>
-                                                </div>
-                                            </div>
-                                            <button v-if="loadout.equipment.main_hand" @click="handleUnequipItem('main_hand')" class="text-xs bg-gray-800 text-white px-3 py-1.5 rounded disabled:opacity-60" :disabled="!loadout.can_edit || savingEquipment">
-                                                {{ savingEquipment ? 'Working...' : 'Unequip' }}
-                                            </button>
-                                        </div>
-                                        <div class="bg-gray-50 p-3 rounded flex items-center justify-between">
-                                            <div>
-                                                <div class="text-[10px] uppercase text-gray-400">Off Hand</div>
-                                                <div class="font-medium text-gray-800">
-                                                    {{ loadout.equipment.off_hand ? loadout.equipment.off_hand.name : 'Empty' }}
-                                                </div>
-                                                <div v-if="loadout.equipment.off_hand" class="text-[10px] text-gray-500 mt-1">
-                                                    <span v-if="loadout.equipment.off_hand.min_damage !== null && loadout.equipment.off_hand.max_damage !== null">
-                                                        DMG {{ loadout.equipment.off_hand.min_damage }}-{{ loadout.equipment.off_hand.max_damage }}
-                                                        <span v-if="loadout.equipment.off_hand.damage_type">� {{ loadout.equipment.off_hand.damage_type }}</span>
-                                                    </span>
-                                                    <span v-else-if="loadout.equipment.off_hand.ad_armor">
-                                                        Armor {{ loadout.equipment.off_hand.ad_armor }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <button v-if="loadout.equipment.off_hand" @click="handleUnequipItem('off_hand')" class="text-xs bg-gray-800 text-white px-3 py-1.5 rounded disabled:opacity-60" :disabled="!loadout.can_edit || savingEquipment">
-                                                {{ savingEquipment ? 'Working...' : 'Unequip' }}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="mt-3 grid grid-cols-2 gap-2">
-                                        <div v-for="slot in sealSlots" :key="slot" class="bg-gray-50 p-3 rounded flex items-center justify-between">
-                                            <div>
-                                                <div class="text-[10px] uppercase text-gray-400">{{ slot.replace('seal_', 'Seal ') }}</div>
-                                                <div class="font-medium text-gray-800">
-                                                    {{ loadout.equipment[slot] ? loadout.equipment[slot].name : 'Empty' }}
-                                                </div>
-                                            </div>
-                                            <button v-if="loadout.equipment[slot]" @click="handleUnequipItem(slot)" class="text-xs bg-gray-800 text-white px-3 py-1.5 rounded disabled:opacity-60" :disabled="!loadout.can_edit || savingEquipment">
-                                                {{ savingEquipment ? 'Working...' : 'Unequip' }}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="mt-3 grid grid-cols-2 gap-2">
-                                        <div v-for="(label, slot) in armorSlotLabels" :key="slot" class="bg-gray-50 p-3 rounded flex items-center justify-between">
-                                            <div>
-                                                <div class="text-[10px] uppercase text-gray-400">{{ label }}</div>
-                                                <div class="font-medium text-gray-800">
-                                                    {{ loadout.equipment[slot] ? loadout.equipment[slot].name : 'Empty' }}
-                                                </div>
-                                            </div>
-                                            <button v-if="loadout.equipment[slot]" @click="handleUnequipItem(slot)" class="text-xs bg-gray-800 text-white px-3 py-1.5 rounded disabled:opacity-60" :disabled="!loadout.can_edit || savingEquipment">
-                                                {{ savingEquipment ? 'Working...' : 'Unequip' }}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="mt-4">
-                                    <h4 class="text-xs font-semibold uppercase text-gray-500 mb-2">Backpack</h4>
-                                    <div v-if="equipmentError" class="text-sm text-red-600 mb-2">
-                                        {{ equipmentError }}
-                                    </div>
-                                    <div v-if="equipmentMessage" class="text-sm text-green-600 mb-2">
-                                        {{ equipmentMessage }}
-                                    </div>
-                                    <div v-if="loadout.backpack.length === 0" class="text-xs text-gray-500 bg-gray-50 border border-dashed rounded p-3">
-                                        Backpack is empty.
-                                    </div>
-                                    <ul v-else class="space-y-2">
-                                        <li v-for="item in loadout.backpack" :key="item.id" class="flex items-center justify-between p-3 border rounded bg-white">
-                                            <div>
-                                                <div class="font-medium text-sm">
-                                                    {{ item.name }}
-                                                    <span v-if="item.quantity > 1" class="text-xs text-gray-500">x{{ item.quantity }}</span>
-                                                </div>
-                                                <div class="text-[10px] text-gray-500">
-                                                    DMG {{ item.min_damage }}-{{ item.max_damage }}
-                                                    <span v-if="item.damage_type">� {{ item.damage_type }}</span>
-                                                </div>
-                                                <div v-if="item.ad_armor" class="text-[10px] text-gray-500">
-                                                    Armor {{ item.ad_armor }}
-                                                </div>
-                                                <div class="text-[10px] text-gray-400">
-                                                    <span v-if="item.required_level > 1" class="mr-1">LVL {{ item.required_level }}</span>
-                                                    <span v-if="item.required_dexterity || item.required_constitution">
-                                                        Req DEX {{ item.required_dexterity }} / CON {{ item.required_constitution }}
-                                                    </span>
-                                                    <span v-else>
-                                                        Req STR {{ item.required_strength }} / WIT {{ item.required_wit }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            <button @click="handleEquipItem(item)" class="text-xs bg-gray-900 text-white px-3 py-1.5 rounded disabled:opacity-60" :disabled="!loadout.can_edit || savingEquipment || !canEquipItem(item)">
-                                                {{ savingEquipment ? 'Working...' : 'Equip' }}
-                                            </button>
-                                        </li>
-                                    </ul>
-                                </div>
-                            </div>
-                            
-                            <!-- Battle Stats/Info if in fight -->
-                            <div v-else class="mt-6 border-t pt-4 text-sm">
-                                <h4 class="text-xs font-semibold uppercase text-gray-400 mb-4 tracking-wider">Battle Status</h4>
-                                <div v-for="p in fightState.participants" :key="p.character_id" class="mb-4 p-3 border rounded shadow-sm bg-gray-50" :class="{'ring-2 ring-red-400 bg-white': fightState.actions_submitted.includes(p.character_id)}">
-                                    <div class="flex justify-between items-center mb-1">
-                                        <span class="font-bold text-gray-800">
-                                            {{ p.name }}
-                                            <span v-if="p.team" class="ml-2 text-[10px] uppercase font-semibold"
-                                                  :class="p.team === 'blue' ? 'text-blue-600' : 'text-red-600'">
-                                                {{ p.team }}
-                                            </span>
-                                        </span>
-                                        <span v-if="fightState.actions_submitted.includes(p.character_id)" class="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-black tracking-tighter">READY</span>
-                                    </div>
-                                    <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden shadow-inner">
-                                        <div class="bg-red-500 h-full transition-all duration-700 ease-out" :style="`width: ${(p.hp / p.max_hp) * 100}%`"></div>
-                                    </div>
-                                    <div class="flex justify-between items-center mt-1.5">
-                                        <span class="text-[10px] text-gray-500 italic">{{ p.weapon || 'Unarmed' }}</span>
-                                        <span class="text-[10px] font-black text-gray-700">{{ p.hp }} / {{ p.max_hp }} HP</span>
-                                    </div>
-                                    <div v-if="p.additional_armor && (p.additional_armor.head || p.additional_armor.chest || p.additional_armor.legs || p.additional_armor.left_arm || p.additional_armor.right_arm)" class="text-[10px] text-gray-500 mt-1">
-                                        Additional Armor:
-                                        H {{ p.additional_armor.head || 0 }}
-                                        C {{ p.additional_armor.chest || 0 }}
-                                        L {{ p.additional_armor.legs || 0 }}
-                                        LA {{ p.additional_armor.left_arm || 0 }}
-                                        RA {{ p.additional_armor.right_arm || 0 }}
-                                    </div>
-                                </div>
-                            </div>
+                            <LoadoutPanel
+                                v-if="!fightState"
+                                :loadout="loadout"
+                                :loadout-form="loadoutForm"
+                                :loadout-errors="loadoutErrors"
+                                :loadout-message="loadoutMessage"
+                                :saving-loadout="savingLoadout"
+                                :unallocated-stats-in-form="unallocatedStatsInForm"
+                                :equipment-error="equipmentError"
+                                :equipment-message="equipmentMessage"
+                                :saving-equipment="savingEquipment"
+                                :can-equip-item="canEquipItem"
+                                @update-stat="handleUpdateLoadoutStat"
+                                @save-loadout="handleSaveLoadout"
+                                @equip-item="handleEquipItem"
+                                @unequip-item="handleUnequipItem"
+                            />
                         </div>
                     </div>
 
@@ -1102,181 +882,37 @@ onUnmounted(() => {
                             </div>
 
                             <!-- Shop UI -->
-                            <div v-else-if="gameState.location.name === 'Shop'">
-                                <div class="flex items-center justify-between mb-6 pb-4 border-b">
-                                    <div>
-                                        <h3 class="text-xl font-black text-gray-900 tracking-tight">The Merchant</h3>
-                                        <p class="text-sm text-gray-500 italic mt-1">{{ gameState.location.description }}</p>
-                                    </div>
-                                    <button
-                                        v-for="loc in locations.filter(l => l.name !== 'Shop')"
-                                        :key="loc.id"
-                                        @click="handleChangeLocation(loc.id)"
-                                        :disabled="changingLocation"
-                                        class="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded text-sm transition-colors border"
-                                    >
-                                        Leave Shop
-                                    </button>
-                                </div>
-
-                                <div v-if="loadingStore" class="text-center py-8 text-gray-500 bg-gray-50 rounded border border-dashed">
-                                    Loading store inventory...
-                                </div>
-                                <div v-else-if="!storeState || storeState.length === 0" class="text-center py-8 text-gray-500 bg-gray-50 rounded border border-dashed">
-                                    The merchant has nothing to sell right now.
-                                </div>
-                                <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div v-for="item in storeState" :key="item.store_item_id" class="flex flex-col justify-between p-4 border rounded shadow-sm bg-white hover:border-gray-300 transition-colors">
-                                        <div class="mb-3 border-b border-gray-100 pb-3">
-                                            <div class="flex justify-between items-start">
-                                                <h4 class="font-bold text-gray-800 text-lg leading-tight">{{ item.item.name }}</h4>
-                                                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 uppercase tracking-wider">{{ item.item.type }}</span>
-                                            </div>
-                                            <div class="text-sm text-gray-500 mt-2 font-medium">Price: <span class="text-yellow-600 font-bold ml-1">{{ item.price === 0 ? 'Free' : item.price + ' copper' }}</span></div>
-                                        <div class="text-xs text-gray-600 space-y-1 mt-2">
-                                            <div v-if="(item.item.min_damage || item.item.max_damage)">
-                                                Damage: {{ item.item.min_damage }}-{{ item.item.max_damage }}<span v-if="item.item.damage_type"> ({{ item.item.damage_type }})</span>
-                                            </div>
-                                            <div v-if="item.item.flat_crit_bonus">Crit Chance: +{{ item.item.flat_crit_bonus }}%</div>
-                                            <div v-if="item.item.max_damage_rating">Power: {{ item.item.max_damage_rating }}</div>
-                                            <div v-if="item.item.archetype">Archetype: <span class="capitalize">{{ item.item.archetype }}</span></div>
-                                            <div v-if="item.item.required_dexterity || item.item.required_constitution">
-                                                Requirements:
-                                                <span v-if="item.item.required_dexterity"> DEX {{ item.item.required_dexterity }}</span>
-                                                <span v-if="item.item.required_constitution"> CON {{ item.item.required_constitution }}</span>
-                                            </div>
-                                            <div v-else-if="item.item.required_strength || item.item.required_wit">
-                                                Requirements:
-                                                <span v-if="item.item.required_level > 1"> LVL {{ item.item.required_level }}</span>
-                                                <span v-if="item.item.required_strength"> STR {{ item.item.required_strength }}</span>
-                                                <span v-if="item.item.required_wit"> WIT {{ item.item.required_wit }}</span>
-                                            </div>
-                                        </div>
-                                        </div>
-                                        <button @click="handleBuyItem(item.store_item_id)" :disabled="buyingItem" class="w-full bg-gray-900 hover:bg-gray-800 text-white font-bold py-2.5 px-4 rounded text-sm transition-colors disabled:opacity-50">
-                                            {{ buyingItem ? 'Processing...' : 'Buy' }}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                            <ShopPanel
+                                v-else-if="gameState.location.name === 'Shop'"
+                                :location="gameState.location"
+                                :locations="locations"
+                                :store-state="storeState"
+                                :loading-store="loadingStore"
+                                :buying-item="buyingItem"
+                                :changing-location="changingLocation"
+                                @change-location="handleChangeLocation"
+                                @buy-item="handleBuyItem"
+                            />
 
                             <!-- Lobby UI -->
-                            <div v-else>
-                                <h3 class="text-lg font-bold mb-2">Location: {{ gameState.location.name }}</h3>
-                                <p class="text-gray-600 mb-6 italic">{{ gameState.location.description }}</p>
-
-                                <div class="mb-6 border-b pb-4">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <h4 class="font-semibold text-lg text-gray-800">Travel</h4>
-                                        <span class="text-xs uppercase tracking-wide text-gray-400">Locations</span>
-                                    </div>
-                                    <p class="text-sm text-gray-500 mb-3">Choose where to go next.</p>
-                                    <div v-if="!gameState.canLeaveLocation" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-3 mb-3">
-                                        You cannot change locations while you are in a fight.
-                                    </div>
-                                    <div v-if="locationError" class="text-sm text-red-600 mb-2">
-                                        {{ locationError }}
-                                    </div>
-                                    <ul v-if="locations.length" class="space-y-2">
-                                        <li v-for="location in locations" :key="location.id" class="flex items-center justify-between p-3 border rounded bg-gray-50">
-                                            <div>
-                                                <div class="font-medium text-gray-800">{{ location.name }}</div>
-                                                <div class="text-xs text-gray-500">{{ location.description }}</div>
-                                            </div>
-                                            <button
-                                                @click="handleChangeLocation(location.id)"
-                                                :disabled="changingLocation || !gameState.canLeaveLocation || location.id === gameState.location.id"
-                                                class="text-xs font-semibold px-3 py-1.5 rounded border"
-                                                :class="location.id === gameState.location.id ? 'bg-gray-200 text-gray-600 border-gray-200' : 'bg-gray-900 text-white border-gray-900 hover:bg-gray-800'"
-                                            >
-                                                {{ location.id === gameState.location.id ? 'Current' : (changingLocation ? 'Traveling...' : 'Travel') }}
-                                            </button>
-                                        </li>
-                                    </ul>
-                                    <div v-else class="text-sm text-gray-500 bg-gray-50 border border-dashed rounded p-3">
-                                        No locations available.
-                                    </div>
-                                </div>
-
-                                <div v-if="gameState.currentFight && gameState.currentFight.state === 'waiting'" class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded flex justify-between items-center">
-                                    <div>
-                                        <div class="font-semibold text-yellow-800">You are waiting in Fight #{{ gameState.currentFight.id }}</div>
-                                        <div class="text-sm text-yellow-700">
-                                            {{ gameState.currentFight.participant_ids.length }} / {{ gameState.currentFight.max_participants || '∞' }} joined
-                                        </div>
-                                        <div v-if="waitingTimerRemaining > 0" class="text-xs text-yellow-700 mt-1">
-                                            Starts in {{ formatTime(waitingTimerRemaining) }}
-                                        </div>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <button @click="fetchFightState(gameState.currentFight.id)" class="bg-yellow-600 hover:bg-yellow-700 text-white py-2 px-4 rounded text-sm font-bold">Open Fight</button>
-                                        <button @click="handleCancelFight" class="bg-gray-800 text-white py-2 px-4 rounded text-sm font-bold">Cancel</button>
-                                    </div>
-                                </div>
-
-                                <div class="flex justify-between items-center border-b pb-2 mb-4">
-                                    <h4 class="font-semibold text-lg text-red-800">Available Fights</h4>
-                                    <div class="flex flex-col items-end">
-                                        <div class="mb-4">
-                                            <label class="flex items-center space-x-2 cursor-pointer group">
-                                                <input type="checkbox" v-model="fillWithBots" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
-                                                <span class="text-sm font-medium text-gray-700 group-hover:text-indigo-600 transition-colors">Fill with bots</span>
-                                            </label>
-                                            <p class="mt-1 text-xs text-gray-500 italic">If enabled, empty slots will be populated with NPC bots when the fight starts.</p>
-                                        </div>
-                                        <button @click="handleCreateFight" :disabled="!gameState.canCreateFight" 
-                                                class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded shadow disabled:opacity-50">
-                                            Create New Fight
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="mb-5 p-4 bg-gray-50 border rounded">
-                                    <div class="text-xs uppercase tracking-wide text-gray-500 mb-3">Create Settings</div>
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                        <label class="text-sm text-gray-700">
-                                            Max Players
-                                            <input
-                                                v-model="createMaxPlayers"
-                                                type="number"
-                                                min="2"
-                                                class="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-                                                :placeholder="gameState.location?.max_players ?? '∞'"
-                                            />
-                                        </label>
-                                        <label class="text-sm text-gray-700">
-                                            Wait Time (minutes, max 10)
-                                            <input
-                                                v-model="createWaitMinutes"
-                                                type="number"
-                                                min="1"
-                                                max="10"
-                                                step="1"
-                                                class="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-                                                :placeholder="gameState.location?.start_timeout_seconds ? Math.ceil(gameState.location.start_timeout_seconds / 60) : 10"
-                                            />
-                                        </label>
-                                    </div>
-                                    <div class="text-xs text-gray-500 mt-2">Leave empty to use location defaults.</div>
-                                </div>
-
-                                <ul v-if="fights.length > 0" class="space-y-3">
-                                    <li v-for="fight in fights" :key="fight.id" class="flex items-center justify-between p-4 border rounded hover:border-red-300 transition-colors">
-                                        <div>
-                                            <div class="font-medium">Fight #{{ fight.id }}</div>
-                                            <div class="text-sm text-gray-500">
-                                                Status: <span class="uppercase font-semibold text-yellow-600">{{ fight.state }}</span> -
-                                                {{ fight.participants.length }} / {{ fight.max_participants || '∞' }}
-                                            </div>
-                                            <div v-if="fight.state === 'waiting' && fight.start_timeout_seconds" class="text-xs text-gray-400 mt-1">
-                                                Starts in {{ formatTime(fight.start_timeout_seconds) }}
-                                            </div>
-                                        </div>
-                                        <button @click="handleJoinFight(fight.id)" :disabled="!gameState.canCreateFight || fight.state !== 'waiting'" class="bg-gray-800 hover:bg-gray-900 text-white py-1.5 px-4 rounded text-sm disabled:opacity-50">Join Fight</button>
-                                    </li>
-                                </ul>
-                                <div v-else class="text-center py-8 text-gray-500 bg-gray-50 rounded border border-dashed">No active fights. Create one!</div>
-                            </div>
+                            <LobbyPanel
+                                v-else
+                                :game-state="gameState"
+                                :locations="locations"
+                                :fights="fights"
+                                :changing-location="changingLocation"
+                                :location-error="locationError"
+                                :waiting-timer-remaining="waitingTimerRemaining"
+                                v-model:create-max-players="createMaxPlayers"
+                                v-model:create-wait-minutes="createWaitMinutes"
+                                v-model:fill-with-bots="fillWithBots"
+                                :format-time="formatTime"
+                                @change-location="handleChangeLocation"
+                                @open-fight="fetchFightState"
+                                @cancel-fight="handleCancelFight"
+                                @create-fight="handleCreateFight"
+                                @join-fight="handleJoinFight"
+                            />
                         </div>
                     </div>
 

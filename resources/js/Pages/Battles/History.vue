@@ -1,5 +1,5 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import GameLayout from '@/Layouts/GameLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, onMounted } from 'vue';
 import { getRecentFights } from '@/api/gameApi';
@@ -25,12 +25,12 @@ onMounted(() => {
     fetchBattles();
 });
 
-const getStatusColor = (status) => {
+const getStatusClass = (status) => {
     switch (status) {
-        case 'finished': return 'text-green-600 bg-green-50';
-        case 'active': return 'text-blue-600 bg-blue-50';
-        case 'waiting': return 'text-orange-600 bg-orange-50';
-        default: return 'text-gray-600 bg-gray-50';
+        case 'finished': return 'rpg-badge rpg-badge-ready';
+        case 'active': return 'rpg-badge bg-rpg-cobalt/20 border-rpg-cobalt-bright/50 text-[#9ac2ec]';
+        case 'waiting': return 'rpg-badge rpg-badge-wait';
+        default: return 'rpg-badge text-rpg-muted';
     }
 };
 
@@ -41,76 +41,103 @@ const formatDate = (dateStr) => {
     } catch (e) {
         return dateStr;
     }
-}
+};
 </script>
 
 <template>
     <Head title="Match History" />
 
-    <AuthenticatedLayout>
+    <GameLayout>
         <template #header>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Last Fights</h2>
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-lg tracking-wider text-rpg-gold uppercase">
+                    Last Fights
+                </h2>
+                <Link :href="route('game.index')" class="rpg-btn px-3 py-1.5 text-xs font-semibold uppercase tracking-wider">
+                    &larr; To Lobby
+                </Link>
+            </div>
         </template>
 
-        <div class="py-12">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="p-6 text-gray-900">
-                        <div v-if="loading" class="flex justify-center items-center py-10">
-                            <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500"></div>
+        <div class="py-10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="rpg-panel overflow-hidden">
+                    <div class="rpg-panel-head px-5 py-3 flex items-center justify-between">
+                        <span>Архив сражений</span>
+                        <span class="font-mono text-[11px] text-rpg-muted">{{ battles.length }} записей</span>
+                    </div>
+
+                    <div class="p-5">
+                        <div v-if="loading" class="flex flex-col items-center justify-center py-12 gap-3">
+                            <div class="animate-spin rounded-full h-8 w-8 border-2 border-rpg-wood border-t-rpg-gold"></div>
+                            <p class="text-xs text-rpg-muted font-mono uppercase tracking-wider">Loading chronicle...</p>
                         </div>
 
-                        <div v-else-if="error" class="bg-red-50 text-red-700 p-4 rounded-md">
+                        <div v-else-if="error" class="bg-rpg-wax-red/15 border border-rpg-wax-red-bright/50 text-[#f3a6a0] p-4 rounded text-sm">
                             {{ error }}
                         </div>
 
-                        <div v-else-if="battles.length === 0" class="text-center py-10 text-gray-500">
+                        <div v-else-if="battles.length === 0" class="rpg-parchment p-8 text-center text-base italic">
                             No recent battles found.
                         </div>
 
-                        <div v-else class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200">
-                                <thead class="bg-gray-50">
-                                    <tr>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Participants</th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Result</th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        <div v-else class="overflow-x-auto rpg-scrollbar">
+                            <table class="min-w-full border-collapse">
+                                <thead>
+                                    <tr class="border-b border-rpg-wood text-left">
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">ID</th>
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Location</th>
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Participants</th>
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Result</th>
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Status</th>
+                                        <th class="px-4 py-2.5 text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Date</th>
+                                        <th class="px-4 py-2.5 text-right text-[10px] font-display uppercase tracking-widest text-rpg-gold-dim">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody class="bg-white divide-y divide-gray-200">
-                                    <tr v-for="battle in battles" :key="battle.id" class="hover:bg-gray-50 transition-colors">
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">#{{ battle.id }}</td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ battle.location_name }}</td>
-                                        <td class="px-6 py-4 text-sm text-gray-500">
-                                            <div class="flex flex-wrap gap-1">
-                                                <span v-for="name in battle.participants" :key="name" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">
+                                <tbody class="divide-y divide-rpg-wood/60">
+                                    <tr
+                                        v-for="battle in battles"
+                                        :key="battle.id"
+                                        class="hover:bg-rpg-card/70 transition-colors"
+                                    >
+                                        <td class="px-4 py-3 whitespace-nowrap font-mono text-xs font-bold text-rpg-gold">
+                                            #{{ battle.id }}
+                                        </td>
+                                        <td class="px-4 py-3 whitespace-nowrap text-xs text-rpg-text">
+                                            {{ battle.location_name }}
+                                        </td>
+                                        <td class="px-4 py-3 text-xs text-rpg-muted">
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <span
+                                                    v-for="name in battle.participants"
+                                                    :key="name"
+                                                    class="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] bg-rpg-inset border border-rpg-wood text-rpg-text"
+                                                >
                                                     {{ name }}
                                                 </span>
                                             </div>
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            <span v-if="battle.winner_names.length" class="text-indigo-600 font-semibold">
+                                        <td class="px-4 py-3 whitespace-nowrap text-xs">
+                                            <span v-if="battle.winner_names.length" class="text-rpg-gold font-semibold">
                                                 {{ battle.winner_names.join(', ') }} won
                                             </span>
-                                            <span v-else-if="battle.status === 'finished'" class="italic">Draw/None</span>
-                                            <span v-else>-</span>
+                                            <span v-else-if="battle.status === 'finished'" class="italic text-rpg-muted">
+                                                Draw/None
+                                            </span>
+                                            <span v-else class="text-rpg-dim">—</span>
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap">
-                                            <span :class="['px-2 inline-flex text-xs leading-5 font-semibold rounded-full', getStatusColor(battle.status)]">
-                                                {{ battle.status.toUpperCase() }}
+                                        <td class="px-4 py-3 whitespace-nowrap">
+                                            <span :class="getStatusClass(battle.status)">
+                                                {{ battle.status }}
                                             </span>
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <td class="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-rpg-muted">
                                             {{ formatDate(battle.ended_at) }}
                                         </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                            <Link 
+                                        <td class="px-4 py-3 whitespace-nowrap text-right">
+                                            <Link
                                                 :href="route('fights.show_history', battle.id)"
-                                                class="text-indigo-600 hover:text-indigo-900 font-semibold bg-indigo-50 px-3 py-1 rounded-md transition-colors"
+                                                class="rpg-btn inline-block px-3 py-1 text-[11px] font-semibold uppercase tracking-wider"
                                             >
                                                 View Log
                                             </Link>
@@ -123,5 +150,5 @@ const formatDate = (dateStr) => {
                 </div>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </GameLayout>
 </template>

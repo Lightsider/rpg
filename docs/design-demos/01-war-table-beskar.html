@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вариант 1 — Оружейный стол наёмника (Medieval Beskar)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root {
+    --bg-void: #0f1114;
+    --bg-steel: #181b20;
+    --bg-plate: #20242b;
+    --bg-inset: #121418;
+    --border-iron: #313742;
+    --border-brass: #7a6036;
+    --brass: #c59b57;
+    --brass-dim: #8a6d3b;
+    --crimson: #b33b34;
+    --crimson-bright: #d94c43;
+    --cobalt: #4b749f;
+    --cobalt-bright: #6899cc;
+    --emerald: #4b8a62;
+    --text-main: #e2dfd7;
+    --text-muted: #8f95a0;
+    --text-dim: #5d636e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #1d2128 0%, var(--bg-void) 70%);
+    color: var(--text-main);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Top Riveted Header */
+  .topbar {
+    height: 54px;
+    background: linear-gradient(180deg, #22262e 0%, #171a20 100%);
+    border-bottom: 2px solid var(--border-iron);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-crest {
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--brass);
+    background: var(--bg-inset);
+    display: grid;
+    place-items: center;
+    transform: rotate(45deg);
+  }
+  .brand-crest svg { transform: rotate(-45deg); }
+  .brand-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    color: var(--brass);
+    text-transform: uppercase;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--bg-inset);
+    padding: 4px;
+    border: 1px solid var(--border-iron);
+    border-radius: 4px;
+  }
+  .nav-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--text-main); }
+  .nav-tab.active {
+    background: linear-gradient(180deg, #2a2f38 0%, #1e2229 100%);
+    border-color: var(--brass-dim);
+    color: var(--brass);
+    box-shadow: inset 0 1px 0 rgba(197,155,87,0.2);
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .coin-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    padding: 5px 12px;
+    border-radius: 3px;
+  }
+  .coin { display: inline-flex; align-items: center; gap: 4px; }
+  .dot-g { width: 8px; height: 8px; border-radius: 50%; background: #d4af37; box-shadow: 0 0 6px #d4af3766; }
+  .dot-s { width: 8px; height: 8px; border-radius: 50%; background: #b8c2cc; }
+  .dot-c { width: 8px; height: 8px; border-radius: 50%; background: #b86f43; }
+
+  /* 3-Column App Shell */
+  .shell {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 290px 1fr 320px;
+    gap: 12px;
+    padding: 12px;
+    min-height: 0;
+  }
+
+  .panel {
+    background: var(--bg-steel);
+    border: 1px solid var(--border-iron);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.45);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    position: relative;
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border: 1px solid rgba(255,255,255,0.025);
+    pointer-events: none;
+    border-radius: 2px;
+  }
+  .panel-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-iron);
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--brass);
+    text-transform: uppercase;
+  }
+  .panel-body {
+    padding: 14px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Left Column: Fighter Dossier */
+  .fighter-card {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-iron);
+    margin-bottom: 12px;
+  }
+  .helm-avatar {
+    width: 58px;
+    height: 58px;
+    background: var(--bg-inset);
+    border: 1.5px solid var(--brass-dim);
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .fighter-name {
+    font-family: 'Cinzel', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+  }
+  .fighter-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .bar-group { margin-bottom: 12px; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .bar-track {
+    height: 8px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar-fill-hp { height: 100%; background: linear-gradient(90deg, #7e2520, var(--crimson-bright)); transition: width 0.3s; }
+  .bar-fill-xp { height: 100%; background: linear-gradient(90deg, #8a6d3b, var(--brass)); }
+
+  .sublevel-rivets {
+    display: flex;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .rivet {
+    flex: 1;
+    height: 5px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    border-radius: 1px;
+  }
+  .rivet.filled {
+    background: var(--brass);
+    border-color: var(--brass);
+    box-shadow: 0 0 6px rgba(197,155,87,0.4);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    padding: 7px 10px;
+    border-radius: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-k { font-size: 10px; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .stat-v { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; color: var(--text-main); }
+
+  .section-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--text-dim);
+    margin: 12px 0 8px;
+    font-weight: 700;
+  }
+
+  .roster-item {
+    background: var(--bg-plate);
+    border: 1px solid var(--border-iron);
+    border-left: 3px solid var(--cobalt);
+    padding: 8px 10px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+  }
+  .roster-item.red { border-left-color: var(--crimson); }
+  .roster-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .badge-ready { background: rgba(75,138,98,0.2); color: #7ed19a; border: 1px solid rgba(75,138,98,0.4); }
+  .badge-wait { background: rgba(197,155,87,0.12); color: var(--brass); border: 1px solid rgba(197,155,87,0.3); }
+
+  /* Center Stage */
+  .view-section { display: none; flex-direction: column; height: 100%; min-height: 0; }
+  .view-section.active { display: flex; }
+
+  .arena-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-iron);
+    margin-bottom: 12px;
+  }
+  .round-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-brass);
+    color: var(--brass);
+    padding: 4px 10px;
+    border-radius: 3px;
+  }
+  .timer-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    background: #2b1817;
+    border: 1px solid var(--crimson);
+    padding: 4px 12px;
+    border-radius: 3px;
+  }
+
+  /* 5x3 Slate War-Table */
+  .war-table {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    background: var(--bg-inset);
+    padding: 12px;
+    border: 1.5px solid var(--border-iron);
+    border-radius: 4px;
+    margin-bottom: 12px;
+  }
+  .tile {
+    aspect-ratio: 1.35 / 1;
+    background: linear-gradient(145deg, #21252d 0%, #171a20 100%);
+    border: 1px solid #2e343f;
+    border-radius: 3px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+  }
+  .tile:hover { border-color: var(--brass-dim); background: #262b34; }
+  .tile.adjacent { border-color: rgba(104,153,204,0.45); background: linear-gradient(145deg, #1d2633 0%, #161c25 100%); }
+  .tile.selected { border: 1.5px solid var(--brass); box-shadow: 0 0 12px rgba(197,155,87,0.25); }
+  .tile-coord {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+  }
+  .token {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--bg-steel);
+    border: 2.5px solid var(--cobalt-bright);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+    position: relative;
+  }
+  .token.red { border-color: var(--crimson-bright); }
+  .token-hp {
+    position: absolute;
+    bottom: -7px;
+    background: var(--bg-void);
+    border: 1px solid var(--border-iron);
+    padding: 0 5px;
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+  }
+
+  /* Tactical Action Area: 5-zone mannequin + AP queue */
+  .tactical-split {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+  }
+  .mannequin-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    border-radius: 4px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zone-svg { width: 140px; height: 155px; }
+  .armor-zone {
+    fill: #252a33;
+    stroke: #4c5566;
+    stroke-width: 1.5;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .armor-zone:hover { fill: #333a47; stroke: var(--brass); }
+  .armor-zone.selected { fill: rgba(179,59,52,0.45); stroke: var(--crimson-bright); stroke-width: 2; }
+  .armor-zone.blocked { fill: rgba(75,116,159,0.45); stroke: var(--cobalt-bright); stroke-width: 2; }
+
+  .queue-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    border-radius: 4px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .ap-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .ap-pip {
+    width: 26px;
+    height: 10px;
+    border: 1px solid var(--border-brass);
+    background: var(--bg-plate);
+    border-radius: 2px;
+  }
+  .ap-pip.used { background: var(--brass); box-shadow: 0 0 8px rgba(197,155,87,0.4); }
+  .ap-pip.shield { border-color: var(--cobalt-bright); }
+
+  .action-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .btn {
+    background: linear-gradient(180deg, #2b303a 0%, #1d2128 100%);
+    border: 1px solid var(--border-iron);
+    color: var(--text-main);
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn:hover { border-color: var(--brass-dim); color: var(--brass); }
+  .btn-primary {
+    background: linear-gradient(180deg, #9c342e 0%, #73221d 100%);
+    border-color: var(--crimson-bright);
+    color: #fff;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #b53f38 0%, #872924 100%); color: #fff; }
+
+  .queue-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+  }
+  .queue-chip {
+    background: var(--bg-plate);
+    border: 1px solid var(--border-iron);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .queue-chip button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  /* Equipment 10-slot grid */
+  .equip-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .slot-card {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    padding: 8px 10px;
+    border-radius: 3px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .slot-name { font-size: 10px; color: var(--brass-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .slot-item { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .slot-meta { font-size: 10px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+
+  /* Shop / Lobby cards */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .item-card {
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    padding: 10px;
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Right Column: Log & Chat */
+  .right-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border-iron);
+  }
+  .right-tab {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .right-tab.active {
+    color: var(--brass);
+    border-bottom-color: var(--brass);
+    background: rgba(197,155,87,0.05);
+  }
+  .log-entry {
+    font-size: 12px;
+    line-height: 1.45;
+    padding: 7px 9px;
+    background: var(--bg-inset);
+    border-left: 2px solid var(--border-iron);
+    margin-bottom: 6px;
+    border-radius: 2px;
+  }
+  .log-entry.crit { border-left-color: var(--crimson-bright); background: rgba(179,59,52,0.08); }
+  .log-entry.block { border-left-color: var(--cobalt-bright); }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 2px;
+    font-weight: 700;
+  }
+  .tag-crit { background: var(--crimson); color: #fff; }
+  .tag-block { background: var(--cobalt); color: #fff; }
+  .chat-input-row {
+    padding: 10px;
+    border-top: 1px solid var(--border-iron);
+    display: flex;
+    gap: 6px;
+  }
+  .chat-input {
+    flex: 1;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-iron);
+    color: var(--text-main);
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-crest">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c59b57" stroke-width="2">
+        <path d="M12 2L4 7v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V7l-8-5z"/>
+      </svg>
+    </div>
+    <span class="brand-title">Iron Creed // Demo 1: Оружейный стол</span>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('battle', this)">Арена 5×3</button>
+    <button class="nav-tab" onclick="switchTab('loadout', this)">Снаряжение (10)</button>
+    <button class="nav-tab" onclick="switchTab('lobby', this)">Контракты и Лавка</button>
+  </div>
+
+  <div class="topbar-right">
+    <div class="coin-pill" title="Gold / Silver / Copper">
+      <span class="coin"><span class="dot-g"></span>2</span>
+      <span class="coin"><span class="dot-s"></span>4</span>
+      <span class="coin"><span class="dot-c"></span>8</span>
+    </div>
+    <span style="color: var(--text-muted)">Training Grounds</span>
+  </div>
+</header>
+
+<main class="shell">
+  <!-- Left: Character Dossier -->
+  <aside class="panel">
+    <div class="panel-header">
+      <span>Досье наёмника</span>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">LVL 2</span>
+    </div>
+    <div class="panel-body">
+      <div class="fighter-card">
+        <div class="helm-avatar">
+          <!-- T-visor medieval helmet SVG -->
+          <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+            <path d="M7 13C7 7.5 11 4 16 4C21 4 25 7.5 25 13V24L20 27H12L7 24V13Z" fill="#252a34" stroke="#c59b57" stroke-width="1.5"/>
+            <path d="M9 14H23V16.5H17.5V23.5H14.5V16.5H9V14Z" fill="#0f1114"/>
+          </svg>
+        </div>
+        <div>
+          <div class="fighter-name">Din Vorr</div>
+          <div class="fighter-sub">Архетип: Guardian • Steadfast</div>
+        </div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label"><span>Здоровье (HP)</span><span style="color: #e2837d;">84 / 97</span></div>
+        <div class="bar-track"><div class="bar-fill-hp" style="width: 86%;"></div></div>
+      </div>
+
+      <div class="bar-group">
+        <div class="bar-label"><span>Опыт и подуровни</span><span style="color: var(--brass);">740 / 1200 XP</span></div>
+        <div class="bar-track"><div class="bar-fill-xp" style="width: 62%;"></div></div>
+        <div class="sublevel-rivets" title="Подуровни (Sublevels)">
+          <div class="rivet filled"></div>
+          <div class="rivet filled"></div>
+          <div class="rivet filled"></div>
+          <div class="rivet"></div>
+          <div class="rivet"></div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box"><span class="stat-k">STR</span><span class="stat-v">8</span></div>
+        <div class="stat-box"><span class="stat-k">DEX</span><span class="stat-v">2</span></div>
+        <div class="stat-box"><span class="stat-k">CON</span><span class="stat-v">8</span></div>
+        <div class="stat-box"><span class="stat-k">WIT</span><span class="stat-v">2</span></div>
+      </div>
+
+      <div class="section-title">Участники боя #42</div>
+      <div class="roster-item">
+        <div class="roster-top">
+          <span>Din Vorr (Вы)</span>
+          <span class="badge badge-wait">Выбор...</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-hp" style="width: 86%;"></div></div>
+        <div class="slot-meta" style="margin-top: 4px;">Steadfast Sword + Heater Shield</div>
+      </div>
+      <div class="roster-item red">
+        <div class="roster-top">
+          <span>Shadow Executioner</span>
+          <span class="badge badge-ready">READY</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill-hp" style="width: 68%;"></div></div>
+        <div class="slot-meta" style="margin-top: 4px;">Executioner Sword + Dagger</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Center Stage -->
+  <section class="panel">
+    <div class="panel-body">
+      <!-- BATTLE VIEW -->
+      <div id="tab-battle" class="view-section active">
+        <div class="arena-top">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span class="round-badge">РАУНД 3</span>
+            <span style="font-size:12px; color: var(--text-muted);">Кликните клетку или врага</span>
+          </div>
+          <span class="timer-badge" id="timer">00:38</span>
+        </div>
+
+        <div class="war-table" id="warTable"></div>
+
+        <div class="tactical-split">
+          <div class="mannequin-box">
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.1em; color:var(--brass);">Зоны цели / блока</div>
+            <svg class="zone-svg" viewBox="0 0 140 160">
+              <!-- Head -->
+              <path class="armor-zone" data-zone="head" d="M55,10 L85,10 L88,36 L52,36 Z" onclick="selectZone('head')"/>
+              <!-- Torso -->
+              <path class="armor-zone selected" data-zone="torso" d="M46,40 L94,40 L90,94 L50,94 Z" onclick="selectZone('torso')"/>
+              <!-- Left Arm -->
+              <path class="armor-zone" data-zone="left_arm" d="M22,42 L42,42 L38,94 L18,92 Z" onclick="selectZone('left_arm')"/>
+              <!-- Right Arm -->
+              <path class="armor-zone" data-zone="right_arm" d="M98,42 L118,42 L122,92 L102,94 Z" onclick="selectZone('right_arm')"/>
+              <!-- Legs -->
+              <path class="armor-zone" data-zone="legs" d="M50,98 L68,98 L66,150 L46,150 Z M72,98 L90,98 L94,150 L74,150 Z" onclick="selectZone('legs')"/>
+            </svg>
+            <div style="font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--text-muted);" id="zoneLabel">Зона: TORSO (Броня +6)</div>
+          </div>
+
+          <div class="queue-box">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--brass);">Очередь ОД (AP)</span>
+                <span style="font-family:'JetBrains Mono', monospace; font-size:11px;" id="apCounter">3 + 1 (Щит)</span>
+              </div>
+              <div class="ap-bar" id="apBar">
+                <div class="ap-pip used"></div>
+                <div class="ap-pip used"></div>
+                <div class="ap-pip"></div>
+                <div class="ap-pip shield"></div>
+              </div>
+              <div class="action-controls">
+                <button class="btn" onclick="addAction('attack')">+ Удар (Осн.)</button>
+                <button class="btn" onclick="addAction('block')">+ Блок</button>
+                <button class="btn" onclick="clearQueue()">Сброс</button>
+              </div>
+              <div class="queue-list" id="queueList">
+                <span class="queue-chip">Удар → Torso <button onclick="this.parentElement.remove()">×</button></span>
+                <span class="queue-chip">Блок → Head <button onclick="this.parentElement.remove()">×</button></span>
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid var(--border-iron);">
+              <span style="font-size:11px; color:var(--text-muted);">Макс. 2 осн. атаки за раунд</span>
+              <button class="btn btn-primary" onclick="alert('Ход отправлен на сервер!')">ЗАФИКСИРОВАТЬ ХОД</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOADOUT VIEW -->
+      <div id="tab-loadout" class="view-section">
+        <div class="arena-top">
+          <span style="font-family:'Cinzel', serif; color:var(--brass); font-size:14px;">Снаряжение и Клановые Печати (10 слотов)</span>
+          <span class="badge badge-wait">Доступно очков: 0</span>
+        </div>
+        <div class="equip-layout">
+          <div class="slot-card"><div><div class="slot-name">Main Hand</div><div class="slot-item">Steadfast Sword II</div><div class="slot-meta">DMG 13.5–16.5 • Slashing • Break 30</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Off Hand</div><div class="slot-item">Guardian Heater Shield</div><div class="slot-meta">+1 Defensive AP • Armor +8</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Helmet</div><div class="slot-item">Beskar Barbute</div><div class="slot-meta">Head Armor +6 • Tank</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Chest</div><div class="slot-item">Brigandine Cuirass</div><div class="slot-meta">Torso Armor +10 • Tank</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Gloves</div><div class="slot-item">Riveted Vambraces</div><div class="slot-meta">Arms Armor +4</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Legs</div><div class="slot-item">Greaves of Steadfast</div><div class="slot-meta">Legs Armor +5</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Seal 1</div><div class="slot-item">Signet of Iron</div><div class="slot-meta">+1.5 Base DMG</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Seal 2</div><div class="slot-item">Signet of Vigor</div><div class="slot-meta">+12 Max HP</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Seal 3</div><div class="slot-item" style="color:var(--text-dim);">Пустой слот</div></div></div>
+          <div class="slot-card"><div><div class="slot-name">Seal 4</div><div class="slot-item" style="color:var(--text-dim);">Пустой слот</div></div></div>
+        </div>
+      </div>
+
+      <!-- LOBBY & SHOP VIEW -->
+      <div id="tab-lobby" class="view-section">
+        <div class="arena-top">
+          <span style="font-family:'Cinzel', serif; color:var(--brass); font-size:14px;">Доска контрактов • Training Grounds</span>
+          <button class="btn btn-primary">+ Создать бой (с ботами)</button>
+        </div>
+        <div class="card-grid">
+          <div class="item-card">
+            <div>
+              <div style="display:flex; justify-content:space-between;"><strong>Контракт #45</strong><span class="badge badge-wait">WAITING</span></div>
+              <div class="slot-meta" style="margin-top:6px;">Игроков: 1 / 2 • Таймер: 04:12 • Боты: Да</div>
+            </div>
+            <button class="btn">Вступить в бой</button>
+          </div>
+          <div class="item-card">
+            <div>
+              <div style="display:flex; justify-content:space-between;"><strong>Лавка: Executioner Battleaxe</strong><span class="badge badge-ready">SHOP</span></div>
+              <div class="slot-meta" style="margin-top:6px;">DMG 9.1–11.7 • Crit +13% • 2H</div>
+            </div>
+            <button class="btn">Купить за 1S 2C</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Column: Log + Chat -->
+  <aside class="panel">
+    <div class="right-tabs">
+      <button class="right-tab active" onclick="switchRight('log', this)">Лог боя</button>
+      <button class="right-tab" onclick="switchRight('chat', this)">Чат (Локация)</button>
+    </div>
+    <div class="panel-body" id="right-log">
+      <div class="section-title" style="margin-top:0;">Раунд 2</div>
+      <div class="log-entry crit">
+        <strong>Shadow Executioner</strong> наносит <span class="tag tag-crit">CRIT</span> в <em>Left Arm</em> → <strong>19 урона</strong> (Slashing).
+      </div>
+      <div class="log-entry block">
+        <strong>Din Vorr</strong> блокирует удар в <em>Torso</em> <span class="tag tag-block">BLOCK</span>. Броня поглотила урон.
+      </div>
+      <div class="log-entry">
+        <strong>Din Vorr</strong> смещается на клетку <code>(2, 1)</code> и бьёт в <em>Torso</em> → <strong>11 урона</strong>.
+      </div>
+      <div class="section-title">Раунд 1</div>
+      <div class="log-entry">Бой #42 начался. Команды заняли позиции.</div>
+    </div>
+    <div class="panel-body" id="right-chat" style="display:none;">
+      <div class="log-entry"><strong>[Локация] Aldric:</strong> Кто на 2х2 с ботами?</div>
+      <div class="log-entry"><strong>[Локация] Din Vorr:</strong> Сейчас зайду после раунда.</div>
+    </div>
+    <div class="chat-input-row">
+      <input class="chat-input" placeholder="Написать в чат...">
+      <button class="btn">Отпр.</button>
+    </div>
+  </aside>
+</main>
+
+<script>
+  const fighters = {
+    '1,1': { name: 'DV', team: 'blue', hp: '84/97', me: true },
+    '2,1': { name: 'SE', team: 'red', hp: '61/89', me: false }
+  };
+  let selectedTile = '1,1';
+  let activeZone = 'torso';
+  const warTable = document.getElementById('warTable');
+
+  function renderMap() {
+    warTable.innerHTML = '';
+    for (let y = 0; y < 3; y++) {
+      for (let x = 0; x < 5; x++) {
+        const key = `${x},${y}`;
+        const f = fighters[key];
+        const adj = Math.abs(x - 1) <= 1 && Math.abs(y - 1) <= 1 && key !== '1,1';
+        const div = document.createElement('div');
+        div.className = `tile ${adj ? 'adjacent' : ''} ${selectedTile === key ? 'selected' : ''}`;
+        div.innerHTML = `<span class="tile-coord">${x},${y}</span>`;
+        if (f) {
+          div.innerHTML += `<div class="token ${f.team}">${f.name}<span class="token-hp">${f.hp}</span></div>`;
+        }
+        div.onclick = () => { selectedTile = key; renderMap(); };
+        warTable.appendChild(div);
+      }
+    }
+  }
+  renderMap();
+
+  function selectZone(z) {
+    activeZone = z;
+    document.querySelectorAll('.armor-zone').forEach(el => {
+      el.classList.remove('selected');
+      if (el.dataset.zone === z) el.classList.add('selected');
+    });
+    document.getElementById('zoneLabel').textContent = `Зона: ${z.toUpperCase()}`;
+  }
+
+  function addAction(type) {
+    const list = document.getElementById('queueList');
+    const chip = document.createElement('span');
+    chip.className = 'queue-chip';
+    chip.innerHTML = `${type === 'attack' ? 'Удар' : 'Блок'} → ${activeZone} <button onclick="this.parentElement.remove()">×</button>`;
+    list.appendChild(chip);
+  }
+
+  function clearQueue() { document.getElementById('queueList').innerHTML = ''; }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function switchRight(id, btn) {
+    document.getElementById('right-log').style.display = id === 'log' ? 'block' : 'none';
+    document.getElementById('right-chat').style.display = id === 'chat' ? 'block' : 'none';
+    document.querySelectorAll('.right-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>

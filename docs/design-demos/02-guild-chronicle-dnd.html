@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вариант 2 — Хроника гильдии и настольное D&D</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg-oak: #161310;
+    --bg-umber: #211c17;
+    --bg-card: #29231d;
+    --parchment: #e9dec7;
+    --parchment-dark: #d7c7a7;
+    --ink: #2a2118;
+    --gold: #cca054;
+    --gold-dim: #7c6032;
+    --wax-red: #962f28;
+    --cobalt: #3c638c;
+    --border-wood: #42372c;
+    --text-warm: #ede3d2;
+    --text-muted: #a69986;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: radial-gradient(circle at top, #272019 0%, var(--bg-oak) 75%);
+    color: var(--text-warm);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header {
+    height: 56px;
+    background: linear-gradient(180deg, #2b241d 0%, #1d1813 100%);
+    border-bottom: 2px solid var(--border-wood);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+  }
+  .title {
+    font-family: 'Cinzel', serif;
+    font-size: 17px;
+    color: var(--gold);
+    letter-spacing: 0.08em;
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: var(--bg-umber);
+    border: 1px solid var(--border-wood);
+    color: var(--text-muted);
+    padding: 7px 15px;
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .tab-btn.active {
+    background: #362d24;
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .purse {
+    font-family: 'Crimson Pro', serif;
+    font-size: 15px;
+    color: var(--gold);
+    background: #17130f;
+    padding: 4px 12px;
+    border: 1px solid var(--border-wood);
+    border-radius: 3px;
+  }
+
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr 330px;
+    gap: 14px;
+    padding: 14px;
+    min-height: 0;
+  }
+
+  .book-panel {
+    background: var(--bg-umber);
+    border: 1px solid var(--border-wood);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(204,160,84,0.08);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .book-head {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-wood);
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--gold);
+    display: flex;
+    justify-content: space-between;
+  }
+  .book-body { padding: 14px; overflow-y: auto; flex: 1; min-height: 0; }
+
+  /* Parchment Chronicle */
+  .parchment-box {
+    background: linear-gradient(180deg, var(--parchment) 0%, var(--parchment-dark) 100%);
+    color: var(--ink);
+    border: 1px solid #9c8866;
+    border-radius: 3px;
+    padding: 12px;
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 15px;
+    line-height: 1.45;
+    box-shadow: inset 0 0 18px rgba(90,65,35,0.18);
+  }
+  .chronicle-entry {
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(42,33,24,0.22);
+  }
+  .chronicle-entry:last-child { border-bottom: none; }
+
+  /* Character Sheet */
+  .char-banner {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-wood);
+    margin-bottom: 12px;
+  }
+  .char-banner h2 { font-family: 'Cinzel', serif; font-size: 19px; color: var(--text-warm); }
+  .char-banner p { font-family: 'Crimson Pro', serif; font-style: italic; color: var(--text-muted); font-size: 14px; }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-wood);
+    margin-bottom: 6px;
+    border-radius: 3px;
+    font-size: 13px;
+  }
+  .hp-bar {
+    height: 10px;
+    background: #14110e;
+    border: 1px solid var(--border-wood);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 6px 0 12px;
+  }
+  .hp-fill { height: 100%; background: linear-gradient(90deg, #6e201b, var(--wax-red)); }
+
+  /* 2.5D Battle Brothers style arena */
+  .view { display: none; flex-direction: column; height: 100%; min-height: 0; }
+  .view.active { display: flex; }
+
+  .arena-stage {
+    background: radial-gradient(ellipse at center, #332a20 0%, #1d1812 100%);
+    border: 1px solid var(--border-wood);
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .arena-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .stone-tile {
+    aspect-ratio: 1.3 / 1;
+    background: linear-gradient(160deg, #3b3227 0%, #2a231b 100%);
+    border: 1px solid #574838;
+    border-radius: 4px;
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 3px 6px rgba(0,0,0,0.4);
+  }
+  .stone-tile:hover { border-color: var(--gold); }
+  .stone-tile.adj { background: linear-gradient(160deg, #353b42 0%, #23282e 100%); border-color: #6584a6; }
+  .stone-tile.sel { border: 2px solid var(--gold); }
+
+  .bust-token {
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
+    background: #1b1713;
+    border: 2px solid var(--cobalt);
+    display: grid;
+    place-items: center;
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    font-weight: 700;
+    position: relative;
+  }
+  .bust-token.enemy { border-color: var(--wax-red); }
+  .bust-hp {
+    position: absolute;
+    bottom: -7px;
+    background: #14110e;
+    border: 1px solid var(--border-wood);
+    font-size: 9px;
+    padding: 0 4px;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .dnd-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+  }
+  .control-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-wood);
+    border-radius: 4px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .zone-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .zone-pill {
+    background: #1b1713;
+    border: 1px solid var(--border-wood);
+    color: var(--text-warm);
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .zone-pill.active { background: var(--wax-red); border-color: #c74f46; }
+  .wax-btn {
+    background: linear-gradient(180deg, #9c312a 0%, #6e1f1a 100%);
+    border: 1px solid #c9574f;
+    color: #fff;
+    padding: 8px 14px;
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .wood-btn {
+    background: #332a22;
+    border: 1px solid var(--border-wood);
+    color: var(--text-warm);
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .wood-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* Paper Doll 10 Slots */
+  .doll-grid {
+    display: grid;
+    grid-template-columns: 1fr 140px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .doll-slot {
+    background: var(--bg-card);
+    border: 1px solid var(--border-wood);
+    padding: 8px;
+    margin-bottom: 8px;
+    border-radius: 3px;
+  }
+  .doll-slot small { color: var(--gold); text-transform: uppercase; font-size: 10px; display: block; }
+  .seals-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .seal-wax {
+    background: #1b1612;
+    border: 1px solid var(--gold-dim);
+    border-radius: 50%;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6px;
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="title">Хроника Гильдии // Demo 2: Классика D&amp;D</div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openView('battle', this)">Поле боя</button>
+    <button class="tab-btn" onclick="openView('sheet', this)">Лист и Доспехи</button>
+    <button class="tab-btn" onclick="openView('tavern', this)">Таверна и Лавка</button>
+  </div>
+  <div class="purse">2 Зол. • 4 Сер. • 8 Мед.</div>
+</header>
+
+<main class="layout">
+  <!-- Left: D&D Character Sheet -->
+  <aside class="book-panel">
+    <div class="book-head"><span>Лист персонажа</span><span>Ур. 2 (3/5)</span></div>
+    <div class="book-body">
+      <div class="char-banner">
+        <h2>Sir Garrik</h2>
+        <p>Воин-универсал • Training Grounds</p>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:12px;">
+        <span>Живучесть</span><span>84 / 97 HP</span>
+      </div>
+      <div class="hp-bar"><div class="hp-fill" style="width:86%;"></div></div>
+
+      <div class="stat-row"><span>Сила (STR)</span><strong>8</strong></div>
+      <div class="stat-row"><span>Ловкость (DEX)</span><strong>2</strong></div>
+      <div class="stat-row"><span>Телосложение (CON)</span><strong>8</strong></div>
+      <div class="stat-row"><span>Смекалка (WIT)</span><strong>2</strong></div>
+
+      <div style="margin-top:14px; font-family:'Cinzel', serif; font-size:12px; color:var(--gold); margin-bottom:6px;">Боевые рейтинги</div>
+      <div class="stat-row"><span>Шанс крита</span><span>14.2%</span></div>
+      <div class="stat-row"><span>Парирование</span><span>11.8%</span></div>
+      <div class="stat-row"><span>Пробитие блока</span><span>28.5%</span></div>
+    </div>
+  </aside>
+
+  <!-- Center Stage -->
+  <section class="book-panel">
+    <div class="book-body">
+      <div id="v-battle" class="view active">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span style="font-family:'Cinzel', serif; color:var(--gold);">Стычка #42 — Раунд 3</span>
+          <span style="font-family:'Cinzel', serif; color:#e07a72;">Осталось 00:38</span>
+        </div>
+
+        <div class="arena-stage">
+          <div class="arena-grid" id="dndGrid"></div>
+        </div>
+
+        <div class="dnd-controls">
+          <div class="control-card">
+            <div>
+              <div style="font-family:'Cinzel', serif; font-size:12px; color:var(--gold);">Выбор зоны удара / защиты</div>
+              <div class="zone-pills" id="zonePills">
+                <button class="zone-pill" onclick="pickZone(this, 'Head')">Голова</button>
+                <button class="zone-pill active" onclick="pickZone(this, 'Torso')">Торс</button>
+                <button class="zone-pill" onclick="pickZone(this, 'Left Arm')">Л. Рука</button>
+                <button class="zone-pill" onclick="pickZone(this, 'Right Arm')">П. Рука</button>
+                <button class="zone-pill" onclick="pickZone(this, 'Legs')">Ноги</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="wood-btn" onclick="addDnd('Атака')">+ Атака</button>
+              <button class="wood-btn" onclick="addDnd('Блок')">+ Блок</button>
+              <button class="wood-btn" onclick="addDnd('Кинжал')">+ Кинжал</button>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <div>
+              <div style="font-family:'Cinzel', serif; font-size:12px; color:var(--gold); margin-bottom:6px;">Запланированные действия (AP: 3+1)</div>
+              <div id="dndQueue" style="font-size:12px; color:var(--text-muted); line-height:1.7;">
+                1. Атака → <strong>Torso</strong><br>
+                2. Блок → <strong>Head</strong>
+              </div>
+            </div>
+            <button class="wax-btn" onclick="alert('Приказы запечатаны!')">ЗАПЕЧАТАТЬ ХОД</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="v-sheet" class="view">
+        <div style="font-family:'Cinzel', serif; color:var(--gold); margin-bottom:12px;">Снаряжение (Кукла и 4 Печати)</div>
+        <div class="doll-grid">
+          <div>
+            <div class="doll-slot"><small>Шлем</small>Beskar Barbute (+6)</div>
+            <div class="doll-slot"><small>Кираса</small>Brigandine (+10)</div>
+            <div class="doll-slot"><small>Правая рука</small>Steadfast Sword II</div>
+          </div>
+          <div style="text-align:center; padding:16px; border:1px dashed var(--border-wood); border-radius:4px;">
+            <svg width="80" height="120" viewBox="0 0 80 120" fill="none" stroke="#cca054" stroke-width="1.5">
+              <circle cx="40" cy="20" r="11"/>
+              <path d="M22 36h36l-4 40H26z"/>
+              <path d="M22 36L10 72M58 36l12 36M28 76l-4 38M52 76l4 38"/>
+            </svg>
+          </div>
+          <div>
+            <div class="doll-slot"><small>Перчатки</small>Riveted Vambraces (+4)</div>
+            <div class="doll-slot"><small>Поножи</small>Iron Greaves (+5)</div>
+            <div class="doll-slot"><small>Левая рука</small>Heater Shield (+1 AP)</div>
+          </div>
+        </div>
+        <div class="seals-row">
+          <div class="seal-wax"><strong style="color:var(--gold);">Печать I</strong><span>+1.5 DMG</span></div>
+          <div class="seal-wax"><strong style="color:var(--gold);">Печать II</strong><span>+12 HP</span></div>
+          <div class="seal-wax"><span style="color:var(--text-muted);">Пусто</span></div>
+          <div class="seal-wax"><span style="color:var(--text-muted);">Пусто</span></div>
+        </div>
+      </div>
+
+      <div id="v-tavern" class="view">
+        <div style="font-family:'Cinzel', serif; color:var(--gold); margin-bottom:12px;">Доска контрактов и Лавка</div>
+        <div class="parchment-box" style="margin-bottom:12px;">
+          <strong>Объявление гильдии:</strong> «Training Grounds» ждёт бойцов. Можно заполнить пустые слоты NPC-наёмниками.
+          <div style="margin-top:8px;"><button class="wax-btn">Создать схватку</button></div>
+        </div>
+        <div class="stat-row"><span>Versatile Axe II (DMG 12.75–15.75, Chopping)</span><button class="wood-btn">Купить (1G 5S)</button></div>
+        <div class="stat-row"><span>Executioner Dagger (Crit +5%, +1 Offhand AP)</span><button class="wood-btn">Купить (8S)</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right: Parchment Combat Chronicle -->
+  <aside class="book-panel">
+    <div class="book-head"><span>Хроника и Чат</span><span>Локация</span></div>
+    <div class="book-body" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="parchment-box" style="flex:1; overflow-y:auto;">
+        <div class="chronicle-entry"><strong>Раунд 2:</strong> Shadow Executioner наносит <em>критический удар</em> в левую руку — <strong>19 ед. урона</strong>.</div>
+        <div class="chronicle-entry"><strong>Раунд 2:</strong> Sir Garrik поднимает щит и <em>парирует</em> выпад в торс.</div>
+        <div class="chronicle-entry"><strong>Раунд 1:</strong> Бойцы сошлись в центре арены.</div>
+      </div>
+      <div style="background:var(--bg-card); border:1px solid var(--border-wood); padding:8px; border-radius:3px; font-size:12px;">
+        <div style="color:var(--gold); margin-bottom:4px;">[Чат локации]</div>
+        <div><strong>Aldric:</strong> Ищу напарника в бой #45!</div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+  let curZone = 'Torso';
+  const grid = document.getElementById('dndGrid');
+  for (let y = 0; y < 3; y++) {
+    for (let x = 0; x < 5; x++) {
+      const tile = document.createElement('div');
+      const isMe = x === 1 && y === 1;
+      const isEnemy = x === 2 && y === 1;
+      const adj = Math.abs(x - 1) <= 1 && Math.abs(y - 1) <= 1 && !isMe;
+      tile.className = `stone-tile ${adj ? 'adj' : ''} ${isMe ? 'sel' : ''}`;
+      if (isMe) tile.innerHTML = `<div class="bust-token">SG<span class="bust-hp">84</span></div>`;
+      if (isEnemy) tile.innerHTML = `<div class="bust-token enemy">SE<span class="bust-hp">61</span></div>`;
+      grid.appendChild(tile);
+    }
+  }
+  function pickZone(btn, z) {
+    curZone = z;
+    document.querySelectorAll('.zone-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  function addDnd(act) {
+    const q = document.getElementById('dndQueue');
+    q.innerHTML += `<br>• ${act} → <strong>${curZone}</strong>`;
+  }
+  function openView(id, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('v-' + id).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+</script>
+</body>
+</html>
