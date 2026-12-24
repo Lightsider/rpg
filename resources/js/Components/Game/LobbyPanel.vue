@@ -55,165 +55,174 @@ const emit = defineEmits([
 </script>
 
 <template>
-    <div>
-        <h3 class="text-lg font-bold mb-2">Location: {{ gameState.location.name }}</h3>
-        <p class="text-gray-600 mb-6 italic">{{ gameState.location.description }}</p>
-
-        <div class="mb-6 border-b pb-4">
-            <div class="flex items-center justify-between mb-2">
-                <h4 class="font-semibold text-lg text-gray-800">Travel</h4>
-                <span class="text-xs uppercase tracking-wide text-gray-400">Locations</span>
-            </div>
-            <p class="text-sm text-gray-500 mb-3">Choose where to go next.</p>
-            <div v-if="!gameState.canLeaveLocation" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded p-3 mb-3">
-                You cannot change locations while you are in a fight.
-            </div>
-            <div v-if="locationError" class="text-sm text-red-600 mb-2">
-                {{ locationError }}
-            </div>
-            <ul v-if="locations.length" class="space-y-2">
-                <li
-                    v-for="location in locations"
-                    :key="location.id"
-                    class="flex items-center justify-between p-3 border rounded bg-gray-50"
-                >
-                    <div>
-                        <div class="font-medium text-gray-800">{{ location.name }}</div>
-                        <div class="text-xs text-gray-500">{{ location.description }}</div>
-                    </div>
-                    <button
-                        @click="emit('change-location', location.id)"
-                        :disabled="changingLocation || !gameState.canLeaveLocation || location.id === gameState.location.id"
-                        class="text-xs font-semibold px-3 py-1.5 rounded border"
-                        :class="location.id === gameState.location.id
-                            ? 'bg-gray-200 text-gray-600 border-gray-200'
-                            : 'bg-gray-900 text-white border-gray-900 hover:bg-gray-800'"
-                    >
-                        {{ location.id === gameState.location.id ? 'Current' : (changingLocation ? 'Traveling...' : 'Travel') }}
-                    </button>
-                </li>
-            </ul>
-            <div v-else class="text-sm text-gray-500 bg-gray-50 border border-dashed rounded p-3">
-                No locations available.
-            </div>
+    <div class="space-y-5">
+        <!-- Location Header -->
+        <div class="pb-3 border-b border-rpg-wood">
+            <h3 class="font-display text-base text-rpg-gold uppercase tracking-wider">
+                {{ gameState.location.name }}
+            </h3>
+            <p class="font-chronicle text-sm text-rpg-muted italic mt-0.5">
+                {{ gameState.location.description }}
+            </p>
         </div>
 
+        <!-- Waiting Fight Banner -->
         <div
             v-if="gameState.currentFight && gameState.currentFight.state === 'waiting'"
-            class="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded flex justify-between items-center"
+            class="rpg-parchment p-4 flex flex-wrap items-center justify-between gap-3"
         >
             <div>
-                <div class="font-semibold text-yellow-800">You are waiting in Fight #{{ gameState.currentFight.id }}</div>
-                <div class="text-sm text-yellow-700">
-                    {{ gameState.currentFight.participant_ids.length }} / {{ gameState.currentFight.max_participants || '∞' }} joined
+                <div class="font-display text-sm font-bold text-rpg-ink uppercase">
+                    Ожидание боя #{{ gameState.currentFight.id }}
                 </div>
-                <div v-if="waitingTimerRemaining > 0" class="text-xs text-yellow-700 mt-1">
-                    Starts in {{ formatTime(waitingTimerRemaining) }}
+                <div class="text-sm text-rpg-ink/80">
+                    {{ gameState.currentFight.participant_ids.length }} / {{ gameState.currentFight.max_participants || '∞' }} бойцов
+                    <span v-if="waitingTimerRemaining > 0" class="font-mono text-xs ml-2">
+                        • {{ formatTime(waitingTimerRemaining) }}
+                    </span>
                 </div>
             </div>
             <div class="flex gap-2">
                 <button
                     @click="emit('open-fight', gameState.currentFight.id)"
-                    class="bg-yellow-600 hover:bg-yellow-700 text-white py-2 px-4 rounded text-sm font-bold"
+                    class="rpg-wax-btn px-3.5 py-1.5 text-xs uppercase font-semibold"
                 >
                     Open Fight
                 </button>
                 <button
                     @click="emit('cancel-fight')"
-                    class="bg-gray-800 text-white py-2 px-4 rounded text-sm font-bold"
+                    class="rpg-btn px-3 py-1.5 text-xs uppercase font-semibold"
                 >
                     Cancel
                 </button>
             </div>
         </div>
 
-        <div class="flex justify-between items-center border-b pb-2 mb-4">
-            <h4 class="font-semibold text-lg text-red-800">Available Fights</h4>
-            <div class="flex flex-col items-end">
-                <div class="mb-4">
-                    <label class="flex items-center space-x-2 cursor-pointer group">
-                        <input
-                            type="checkbox"
-                            :checked="fillWithBots"
-                            @change="emit('update:fillWithBots', $event.target.checked)"
-                            class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
-                        />
-                        <span class="text-sm font-medium text-gray-700 group-hover:text-indigo-600 transition-colors">
-                            Fill with bots
-                        </span>
-                    </label>
-                    <p class="mt-1 text-xs text-gray-500 italic">
-                        If enabled, empty slots will be populated with NPC bots when the fight starts.
-                    </p>
-                </div>
+        <!-- Available Fights & Contract Creation -->
+        <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-rpg-wood">
+                <h4 class="font-display text-xs tracking-widest uppercase text-rpg-gold">
+                    Доска контрактов
+                </h4>
                 <button
                     @click="emit('create-fight')"
                     :disabled="!gameState.canCreateFight"
-                    class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded shadow disabled:opacity-50"
+                    class="rpg-wax-btn px-4 py-1.5 text-xs font-semibold uppercase"
                 >
-                    Create New Fight
+                    + Create Fight
                 </button>
             </div>
-        </div>
 
-        <div class="mb-5 p-4 bg-gray-50 border rounded">
-            <div class="text-xs uppercase tracking-wide text-gray-500 mb-3">Create Settings</div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <label class="text-sm text-gray-700">
-                    Max Players
-                    <input
-                        :value="createMaxPlayers"
-                        @input="emit('update:createMaxPlayers', $event.target.value)"
-                        type="number"
-                        min="2"
-                        class="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-                        :placeholder="gameState.location?.max_players ?? '∞'"
-                    />
-                </label>
-                <label class="text-sm text-gray-700">
-                    Wait Time (minutes, max 10)
-                    <input
-                        :value="createWaitMinutes"
-                        @input="emit('update:createWaitMinutes', $event.target.value)"
-                        type="number"
-                        min="1"
-                        max="10"
-                        step="1"
-                        class="mt-1 w-full border rounded px-2 py-1.5 text-sm"
-                        :placeholder="gameState.location?.start_timeout_seconds ? Math.ceil(gameState.location.start_timeout_seconds / 60) : 10"
-                    />
-                </label>
-            </div>
-            <div class="text-xs text-gray-500 mt-2">Leave empty to use location defaults.</div>
-        </div>
-
-        <ul v-if="fights.length > 0" class="space-y-3">
-            <li
-                v-for="fight in fights"
-                :key="fight.id"
-                class="flex items-center justify-between p-4 border rounded hover:border-red-300 transition-colors"
-            >
-                <div>
-                    <div class="font-medium">Fight #{{ fight.id }}</div>
-                    <div class="text-sm text-gray-500">
-                        Status: <span class="uppercase font-semibold text-yellow-600">{{ fight.state }}</span> -
-                        {{ fight.participants.length }} / {{ fight.max_participants || '∞' }}
-                    </div>
-                    <div v-if="fight.state === 'waiting' && fight.start_timeout_seconds" class="text-xs text-gray-400 mt-1">
-                        Starts in {{ formatTime(fight.start_timeout_seconds) }}
-                    </div>
+            <!-- Create Settings -->
+            <div class="bg-rpg-inset border border-rpg-wood rounded-sm p-3.5 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block text-[11px] text-rpg-muted uppercase tracking-wider">
+                        Max Players
+                        <input
+                            :value="createMaxPlayers"
+                            @input="emit('update:createMaxPlayers', $event.target.value)"
+                            type="number"
+                            min="2"
+                            class="mt-1 w-full rounded-sm bg-rpg-card border border-rpg-wood text-rpg-text font-mono text-xs px-2.5 py-1.5 focus:border-rpg-gold focus:ring-rpg-gold/30"
+                            :placeholder="gameState.location?.max_players ?? '∞'"
+                        />
+                    </label>
+                    <label class="block text-[11px] text-rpg-muted uppercase tracking-wider">
+                        Wait Time (min, max 10)
+                        <input
+                            :value="createWaitMinutes"
+                            @input="emit('update:createWaitMinutes', $event.target.value)"
+                            type="number"
+                            min="1"
+                            max="10"
+                            step="1"
+                            class="mt-1 w-full rounded-sm bg-rpg-card border border-rpg-wood text-rpg-text font-mono text-xs px-2.5 py-1.5 focus:border-rpg-gold focus:ring-rpg-gold/30"
+                            :placeholder="gameState.location?.start_timeout_seconds ? Math.ceil(gameState.location.start_timeout_seconds / 60) : 10"
+                        />
+                    </label>
                 </div>
-                <button
-                    @click="emit('join-fight', fight.id)"
-                    :disabled="!gameState.canCreateFight || fight.state !== 'waiting'"
-                    class="bg-gray-800 hover:bg-gray-900 text-white py-1.5 px-4 rounded text-sm disabled:opacity-50"
+                <label class="flex items-center gap-2 cursor-pointer text-xs text-rpg-text">
+                    <input
+                        type="checkbox"
+                        :checked="fillWithBots"
+                        @change="emit('update:fillWithBots', $event.target.checked)"
+                        class="rounded-sm bg-rpg-card border-rpg-wood text-rpg-gold focus:ring-rpg-gold/30"
+                    />
+                    <span>Fill empty slots with NPC bots</span>
+                </label>
+            </div>
+
+            <!-- Fight List -->
+            <div v-if="fights.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div
+                    v-for="fight in fights"
+                    :key="fight.id"
+                    class="p-3 bg-rpg-inset border border-rpg-wood rounded-sm flex flex-col justify-between gap-2.5 hover:border-rpg-gold-dim transition-colors"
                 >
-                    Join Fight
-                </button>
-            </li>
-        </ul>
-        <div v-else class="text-center py-8 text-gray-500 bg-gray-50 rounded border border-dashed">
-            No active fights. Create one!
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <span class="font-display text-sm text-rpg-text">Контракт #{{ fight.id }}</span>
+                            <span class="rpg-badge rpg-badge-wait">{{ fight.state }}</span>
+                        </div>
+                        <div class="font-mono text-[11px] text-rpg-muted mt-1">
+                            {{ fight.participants.length }} / {{ fight.max_participants || '∞' }} бойцов
+                            <span v-if="fight.state === 'waiting' && fight.start_timeout_seconds">
+                                • {{ formatTime(fight.start_timeout_seconds) }}
+                            </span>
+                        </div>
+                    </div>
+                    <button
+                        @click="emit('join-fight', fight.id)"
+                        :disabled="!gameState.canCreateFight || fight.state !== 'waiting'"
+                        class="rpg-btn w-full py-1.5 text-xs font-semibold uppercase tracking-wider"
+                    >
+                        Join Fight
+                    </button>
+                </div>
+            </div>
+            <div v-else class="text-center py-6 text-xs text-rpg-muted bg-rpg-inset border border-dashed border-rpg-wood rounded-sm italic">
+                No active fights. Create one!
+            </div>
+        </div>
+
+        <!-- Travel Locations -->
+        <div class="pt-3 border-t border-rpg-wood space-y-2.5">
+            <div class="flex items-center justify-between">
+                <h4 class="font-display text-xs tracking-widest uppercase text-rpg-gold">
+                    Путешествие
+                </h4>
+                <span class="text-[10px] font-mono uppercase text-rpg-dim">Locations</span>
+            </div>
+
+            <div
+                v-if="!gameState.canLeaveLocation"
+                class="text-xs text-rpg-gold bg-rpg-gold/10 border border-rpg-gold-dim rounded-sm p-2.5"
+            >
+                You cannot change locations while you are in a fight.
+            </div>
+            <div v-if="locationError" class="text-xs text-rpg-wax-red-bright">
+                {{ locationError }}
+            </div>
+
+            <ul v-if="locations.length" class="space-y-2">
+                <li
+                    v-for="location in locations"
+                    :key="location.id"
+                    class="flex items-center justify-between gap-3 p-3 bg-rpg-card border border-rpg-wood rounded-sm"
+                >
+                    <div>
+                        <div class="text-xs font-semibold text-rpg-text">{{ location.name }}</div>
+                        <div class="text-[11px] text-rpg-muted">{{ location.description }}</div>
+                    </div>
+                    <button
+                        @click="emit('change-location', location.id)"
+                        :disabled="changingLocation || !gameState.canLeaveLocation || location.id === gameState.location.id"
+                        class="rpg-btn px-3 py-1 text-[11px] font-semibold uppercase tracking-wider shrink-0"
+                    >
+                        {{ location.id === gameState.location.id ? 'Current' : (changingLocation ? '...' : 'Travel') }}
+                    </button>
+                </li>
+            </ul>
         </div>
     </div>
 </template>

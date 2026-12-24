@@ -1,5 +1,6 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import GameLayout from '@/Layouts/GameLayout.vue';
+import CurrencyDisplay from '@/Components/CurrencyDisplay.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { ref, onMounted, computed, onUnmounted, watch } from 'vue';
 import FightLog from '@/Components/Fight/FightLog.vue';
@@ -87,6 +88,8 @@ const selectedTile = ref(null);
 const selectedEnemy = ref(null);
 const selectedBlocks = ref([]);
 const actionMode = ref('none');
+const centerTab = ref('lobby');
+const rightTab = ref('chat');
 let countdownInterval = null;
 let refreshInterval = null;
 
@@ -727,6 +730,14 @@ onMounted(async () => {
     }
 });
 
+watch(() => fightState.value?.status, (status) => {
+    if (status === 'active') {
+        rightTab.value = 'log';
+    } else if (!status) {
+        rightTab.value = 'chat';
+    }
+});
+
 onUnmounted(() => {
     if (battleChannel) {
         window.Echo.leave(`battle.${battleChannel}`);
@@ -743,196 +754,291 @@ onUnmounted(() => {
 <template>
     <Head :title="fightState ? `Fight #${fightState.id}` : 'Game Lobby'" />
 
-    <AuthenticatedLayout>
-        <template #header>
-            <div v-if="fightState" class="flex justify-between items-center">
-                <h2 class="text-xl font-semibold leading-tight text-gray-800">
-                    Battlegrounds: Fight #{{ fightState.id }}
-                </h2>
-                <div class="flex gap-4 items-center">
-                    <span class="px-3 py-1 bg-gray-200 rounded-full text-sm font-bold uppercase tracking-wider"
-                          :class="{'bg-green-200 text-green-800': isFightActive, 'bg-yellow-200 text-yellow-800': fightState.status === 'waiting', 'bg-gray-300': fightState.status === 'finished'}">
-                        {{ fightState.status }}
-                    </span>
-                    <span v-if="isFightActive" class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-bold">
-                        Round {{ fightState.round }}
-                    </span>
-                    <span v-if="isFightActive" class="px-3 py-1 bg-blue-100 text-blue-800 font-mono font-bold rounded shadow-inner"
-                          :class="{'text-red-600 bg-red-50 animate-pulse': fightState.timer_remaining <= 5}">
-                        {{ formatTime(fightState.timer_remaining) }}
-                    </span>
-                </div>
+    <GameLayout :full-height="true">
+        <template #header-meta>
+            <div v-if="gameState?.character" class="flex items-center gap-3">
+                <CurrencyDisplay :copper="gameState.character.currency_copper || 0" />
+                <span v-if="fightState && isFightActive" class="rpg-badge bg-rpg-wax-red/20 border-rpg-wax-red-bright text-[#f3a6a0]">
+                    Round {{ fightState.round }}
+                </span>
+                <span
+                    v-if="fightState && isFightActive"
+                    class="font-mono text-xs font-bold px-2.5 py-1 rounded-sm border"
+                    :class="fightState.timer_remaining <= 5
+                        ? 'bg-rpg-wax-red/25 border-rpg-wax-red-bright text-white animate-pulse'
+                        : 'bg-rpg-inset border-rpg-gold-dim text-rpg-gold'"
+                >
+                    {{ formatTime(fightState.timer_remaining) }}
+                </span>
+                <span v-else-if="gameState?.location" class="text-xs text-rpg-muted font-chronicle italic">
+                    {{ gameState.location.name }}
+                </span>
             </div>
-            <h2 v-else class="text-xl font-semibold leading-tight text-gray-800">
-                Game Lobby
-            </h2>
         </template>
 
-        <div class="py-12">
-            <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-                
-                <div v-if="loading" class="text-center text-gray-600">
-                    Loading world data...
+        <div class="flex-1 min-h-0 flex flex-col p-3 max-w-[1600px] w-full mx-auto">
+            <div v-if="loading" class="rpg-panel flex-1 flex items-center justify-center">
+                <div class="flex flex-col items-center gap-3">
+                    <div class="animate-spin rounded-full h-9 w-9 border-2 border-rpg-wood border-t-rpg-gold"></div>
+                    <span class="font-mono text-xs uppercase tracking-widest text-rpg-muted">Loading world data...</span>
                 </div>
+            </div>
 
-                <div v-else-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                    <strong class="font-bold">Error:</strong>
-                    <span class="block sm:inline"> {{ error }}</span>
-                </div>
+            <div
+                v-else-if="error"
+                class="rpg-panel border-rpg-wax-red-bright/60 bg-rpg-wax-red/10 p-5 text-[#f3a6a0] text-sm"
+                role="alert"
+            >
+                <strong class="font-display uppercase tracking-wider mr-2">Error:</strong>
+                <span>{{ error }}</span>
+            </div>
 
-                <div v-else class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <!-- Character Panel (Shared or specific positions) -->
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg md:col-span-1">
-                        <div class="p-6 text-gray-900">
-                            <CharacterDossier
-                                :character="gameState.character"
-                                :fight-state="fightState"
-                            />
+            <!-- 3-Column App Shell -->
+            <div
+                v-else
+                class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[290px_1fr_330px] gap-3 overflow-y-auto lg:overflow-hidden"
+            >
+                <!-- Left Column: Character Dossier -->
+                <aside class="rpg-panel flex flex-col min-h-0 lg:overflow-hidden">
+                    <div class="rpg-panel-head px-4 py-2.5 flex items-center justify-between shrink-0">
+                        <span>Досье наёмника</span>
+                        <span class="font-mono text-[11px] text-rpg-muted">LVL {{ gameState.character.level ?? 1 }}</span>
+                    </div>
+                    <div class="p-4 flex-1 overflow-y-auto rpg-scrollbar min-h-0">
+                        <CharacterDossier
+                            :character="gameState.character"
+                            :fight-state="fightState"
+                        />
+                    </div>
+                </aside>
 
-                            <!-- Loadout editing only in Lobby -->
-                            <LoadoutPanel
-                                v-if="!fightState"
-                                :loadout="loadout"
-                                :loadout-form="loadoutForm"
-                                :loadout-errors="loadoutErrors"
-                                :loadout-message="loadoutMessage"
-                                :saving-loadout="savingLoadout"
-                                :unallocated-stats-in-form="unallocatedStatsInForm"
-                                :equipment-error="equipmentError"
-                                :equipment-message="equipmentMessage"
-                                :saving-equipment="savingEquipment"
-                                :can-equip-item="canEquipItem"
-                                @update-stat="handleUpdateLoadoutStat"
-                                @save-loadout="handleSaveLoadout"
-                                @equip-item="handleEquipItem"
-                                @unequip-item="handleUnequipItem"
-                            />
+                <!-- Center Stage: Arena OR Tabbed Lobby/Shop/Loadout -->
+                <section class="rpg-panel flex flex-col min-h-0 lg:overflow-hidden">
+                    <!-- Stage Tabs Header (only outside active fight) -->
+                    <div v-if="!fightState" class="flex items-center justify-between border-b border-rpg-wood px-2 bg-rpg-inset/50 shrink-0">
+                        <div class="flex">
+                            <button
+                                type="button"
+                                class="px-4 py-2.5 font-display text-[11px] tracking-widest uppercase border-b-2 transition-colors"
+                                :class="centerTab === 'lobby'
+                                    ? 'text-rpg-gold border-rpg-gold bg-rpg-gold/5'
+                                    : 'text-rpg-muted border-transparent hover:text-rpg-text'"
+                                @click="centerTab = 'lobby'"
+                            >
+                                {{ gameState.location.name === 'Shop' ? 'Лавка' : 'Контракты' }}
+                            </button>
+                            <button
+                                type="button"
+                                class="px-4 py-2.5 font-display text-[11px] tracking-widest uppercase border-b-2 transition-colors"
+                                :class="centerTab === 'loadout'
+                                    ? 'text-rpg-gold border-rpg-gold bg-rpg-gold/5'
+                                    : 'text-rpg-muted border-transparent hover:text-rpg-text'"
+                                @click="centerTab = 'loadout'"
+                            >
+                                Снаряжение (10)
+                            </button>
+                        </div>
+                        <span
+                            v-if="unallocatedStatsInForm > 0"
+                            class="rpg-badge rpg-badge-wait mr-2"
+                        >
+                            +{{ unallocatedStatsInForm }} pts
+                        </span>
+                    </div>
+                    <div v-else class="rpg-panel-head px-4 py-2.5 flex items-center justify-between shrink-0">
+                        <span>Арена • Бой #{{ fightState.id }}</span>
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="rpg-badge"
+                                :class="isFightActive ? 'rpg-badge-ready' : 'rpg-badge-wait'"
+                            >
+                                {{ fightState.status }}
+                            </span>
+                            <span v-if="isFightActive" class="font-mono text-[11px] text-rpg-gold">
+                                R{{ fightState.round }} • {{ formatTime(fightState.timer_remaining) }}
+                            </span>
                         </div>
                     </div>
 
-                    <!-- Main Panel (Location or Battle Map) -->
-                    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg md:col-span-2">
-                        <div class="p-6 text-gray-900">
-                            <!-- Battle UI -->
-                            <div v-if="fightState" class="space-y-6">
-                                <div v-if="fightState.status === 'waiting'" class="bg-yellow-50 border border-yellow-200 p-6 rounded-lg text-center">
-                                    <h3 class="font-bold text-lg">Waiting for opponent</h3>
-                                    <p class="text-gray-600">Fight #{{ fightState.id }} will automatically begin when a second player joins.</p>
-                                    <button @click="handleCancelFight" class="mt-4 bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-4 rounded">Cancel Fight</button>
-                                </div>
-
-                                <template v-else>
-                                    <div class="bg-white rounded-lg p-4 shadow-sm border" v-if="fightState.map && fightState.positions">
-                                        <h3 class="font-bold text-lg mb-3">Tactical Map</h3>
-                                        <FightMap :map="fightState.map" :positions="fightState.positions" :myCharacterId="myCharacterId" :myTeam="myTeam" :selectedTile="selectedTile" @tileSelected="handleTileSelected" />
-                                    </div>
-
-                                    <div v-if="amICommitted" class="bg-green-50 border border-green-200 p-6 rounded-lg text-center">
-                                        <h3 class="font-bold text-green-800 mb-2">Actions Submitted!</h3>
-                                        <p class="text-green-700 text-sm">Waiting for opponent or round timer...</p>
-                                    </div>
-                                    <div v-else class="space-y-4">
-                                        <div v-if="actionMode !== 'none'" class="bg-gray-50 p-4 border rounded">
-                                            <div class="flex justify-between items-center mb-2">
-                                                <span class="font-bold capitalize">{{ actionMode }} Action</span>
-                                                <button @click="clearSelection" class="text-xs text-blue-600">Clear</button>
-                                            </div>
-                                            <div v-if="actionMode === 'move'" class="space-y-3">
-                                                <div class="text-sm">Target: ({{ selectedTile.x }}, {{ selectedTile.y }})</div>
-                                                <BlockSelector v-model="selectedBlocks" />
-                                            </div>
-                                            <div v-else class="text-sm text-gray-600">Click actions below to queue your turn.</div>
-                                        </div>
-                                        <FightActionPanel 
-                                            v-if="actionMode !== 'none'" 
-                                            ref="actionPanelRef" 
-                                            :apAvailable="apAvailableForQueue" 
-                                            :maxAttacks="maxAttacks" 
-                                            :hasShield="hasShield"
-                                            :hasDagger="hasDagger"
-                                            :disabled="submitting" 
-                                            @submitActions="handleQueueSubmit" 
-                                        />
-                                        <div v-if="actionMode === 'none'" class="text-sm text-gray-500 bg-gray-50 border border-dashed rounded p-6 text-center">
-                                            Select an empty adjacent tile to move, or click an adjacent enemy to attack.
-                                        </div>
-                                    </div>
-
-
-                                </template>
-                                <FightLog ref="logRef" :fightId="fightState.id" :fightStatus="fightState.status" :fightNumber="fightState.id" :participants="fightState.participants || []" />
-                                
-                                <!-- Battle Results Modal -->
-                                <BattleSummaryModal 
-                                    :show="showBattleSummary"
-                                    :battle="fightState"
-                                    :myCharacterId="myCharacterId"
-                                    @close="handleReviewLogs"
-                                    @closeAndReturn="handleReturnToLobby"
-                                />
-                                
-                                <div v-if="fightState.status === 'finished' && !showBattleSummary" class="mt-4 flex justify-center">
-                                    <button 
-                                        @click="handleReturnToLobby"
-                                        class="bg-gray-900 hover:bg-gray-800 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-all hover:scale-105 active:scale-95"
-                                    >
-                                        Return to Lobby
-                                    </button>
-                                </div>
+                    <!-- Stage Body -->
+                    <div class="p-4 flex-1 overflow-y-auto rpg-scrollbar min-h-0">
+                        <!-- Battle UI -->
+                        <div v-if="fightState" class="space-y-4">
+                            <div v-if="fightState.status === 'waiting'" class="rpg-parchment p-6 text-center space-y-3">
+                                <h3 class="font-display text-base font-bold text-rpg-ink uppercase">Waiting for opponent</h3>
+                                <p class="text-base text-rpg-ink/80">Fight #{{ fightState.id }} will automatically begin when a second player joins.</p>
+                                <button @click="handleCancelFight" class="rpg-wax-btn px-5 py-2 text-xs uppercase font-semibold">
+                                    Cancel Fight
+                                </button>
                             </div>
 
-                            <!-- Shop UI -->
-                            <ShopPanel
-                                v-else-if="gameState.location.name === 'Shop'"
-                                :location="gameState.location"
-                                :locations="locations"
-                                :store-state="storeState"
-                                :loading-store="loadingStore"
-                                :buying-item="buyingItem"
-                                :changing-location="changingLocation"
-                                @change-location="handleChangeLocation"
-                                @buy-item="handleBuyItem"
+                            <template v-else>
+                                <div class="bg-rpg-inset rounded-sm p-3 border border-rpg-wood" v-if="fightState.map && fightState.positions">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h3 class="font-display text-xs tracking-widest uppercase text-rpg-gold">Tactical Map (5×3)</h3>
+                                        <span class="text-[11px] text-rpg-muted">Click empty adjacent tile to move or enemy to attack</span>
+                                    </div>
+                                    <FightMap
+                                        :map="fightState.map"
+                                        :positions="fightState.positions"
+                                        :myCharacterId="myCharacterId"
+                                        :myTeam="myTeam"
+                                        :selectedTile="selectedTile"
+                                        @tileSelected="handleTileSelected"
+                                    />
+                                </div>
+
+                                <div v-if="amICommitted" class="bg-[#4b8a62]/15 border border-[#4b8a62]/50 p-4 rounded-sm text-center">
+                                    <h3 class="font-display text-sm text-[#7ed19a] uppercase tracking-wider mb-1">Actions Submitted</h3>
+                                    <p class="text-xs text-rpg-muted">Waiting for opponent or round timer...</p>
+                                </div>
+                                <div v-else class="space-y-3">
+                                    <div v-if="actionMode !== 'none'" class="bg-rpg-card p-3 border border-rpg-wood rounded-sm">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="font-display text-xs uppercase tracking-wider text-rpg-gold">{{ actionMode }} Action</span>
+                                            <button @click="clearSelection" class="text-xs text-rpg-muted hover:text-rpg-gold underline">Clear</button>
+                                        </div>
+                                        <div v-if="actionMode === 'move'" class="space-y-2">
+                                            <div class="text-xs font-mono text-rpg-muted">Target: ({{ selectedTile.x }}, {{ selectedTile.y }})</div>
+                                            <BlockSelector v-model="selectedBlocks" />
+                                        </div>
+                                        <div v-else class="text-xs text-rpg-muted">Click actions below to queue your turn.</div>
+                                    </div>
+                                    <FightActionPanel
+                                        v-if="actionMode !== 'none'"
+                                        ref="actionPanelRef"
+                                        :apAvailable="apAvailableForQueue"
+                                        :maxAttacks="maxAttacks"
+                                        :hasShield="hasShield"
+                                        :hasDagger="hasDagger"
+                                        :disabled="submitting"
+                                        @submitActions="handleQueueSubmit"
+                                    />
+                                    <div v-if="actionMode === 'none'" class="text-xs text-rpg-muted bg-rpg-inset border border-dashed border-rpg-wood rounded-sm p-5 text-center italic">
+                                        Select an empty adjacent tile to move, or click an adjacent enemy to attack.
+                                    </div>
+                                </div>
+                            </template>
+
+                            <!-- Battle Results Modal -->
+                            <BattleSummaryModal
+                                :show="showBattleSummary"
+                                :battle="fightState"
+                                :myCharacterId="myCharacterId"
+                                @close="handleReviewLogs"
+                                @closeAndReturn="handleReturnToLobby"
                             />
 
-                            <!-- Lobby UI -->
-                            <LobbyPanel
-                                v-else
-                                :game-state="gameState"
-                                :locations="locations"
-                                :fights="fights"
-                                :changing-location="changingLocation"
-                                :location-error="locationError"
-                                :waiting-timer-remaining="waitingTimerRemaining"
-                                v-model:create-max-players="createMaxPlayers"
-                                v-model:create-wait-minutes="createWaitMinutes"
-                                v-model:fill-with-bots="fillWithBots"
-                                :format-time="formatTime"
-                                @change-location="handleChangeLocation"
-                                @open-fight="fetchFightState"
-                                @cancel-fight="handleCancelFight"
-                                @create-fight="handleCreateFight"
-                                @join-fight="handleJoinFight"
-                            />
+                            <div v-if="fightState.status === 'finished' && !showBattleSummary" class="mt-3 flex justify-center">
+                                <button
+                                    @click="handleReturnToLobby"
+                                    class="rpg-wax-btn px-7 py-2.5 text-xs font-semibold uppercase"
+                                >
+                                    Return to Lobby
+                                </button>
+                            </div>
                         </div>
+
+                        <!-- Loadout Tab (outside fight) -->
+                        <LoadoutPanel
+                            v-else-if="centerTab === 'loadout'"
+                            :loadout="loadout"
+                            :loadout-form="loadoutForm"
+                            :loadout-errors="loadoutErrors"
+                            :loadout-message="loadoutMessage"
+                            :saving-loadout="savingLoadout"
+                            :unallocated-stats-in-form="unallocatedStatsInForm"
+                            :equipment-error="equipmentError"
+                            :equipment-message="equipmentMessage"
+                            :saving-equipment="savingEquipment"
+                            :can-equip-item="canEquipItem"
+                            @update-stat="handleUpdateLoadoutStat"
+                            @save-loadout="handleSaveLoadout"
+                            @equip-item="handleEquipItem"
+                            @unequip-item="handleUnequipItem"
+                        />
+
+                        <!-- Shop UI -->
+                        <ShopPanel
+                            v-else-if="gameState.location.name === 'Shop'"
+                            :location="gameState.location"
+                            :locations="locations"
+                            :store-state="storeState"
+                            :loading-store="loadingStore"
+                            :buying-item="buyingItem"
+                            :changing-location="changingLocation"
+                            @change-location="handleChangeLocation"
+                            @buy-item="handleBuyItem"
+                        />
+
+                        <!-- Lobby UI -->
+                        <LobbyPanel
+                            v-else
+                            :game-state="gameState"
+                            :locations="locations"
+                            :fights="fights"
+                            :changing-location="changingLocation"
+                            :location-error="locationError"
+                            :waiting-timer-remaining="waitingTimerRemaining"
+                            v-model:create-max-players="createMaxPlayers"
+                            v-model:create-wait-minutes="createWaitMinutes"
+                            v-model:fill-with-bots="fillWithBots"
+                            :format-time="formatTime"
+                            @change-location="handleChangeLocation"
+                            @open-fight="fetchFightState"
+                            @cancel-fight="handleCancelFight"
+                            @create-fight="handleCreateFight"
+                            @join-fight="handleJoinFight"
+                        />
+                    </div>
+                </section>
+
+                <!-- Right Column: Chronicle Log & Chat -->
+                <aside class="rpg-panel flex flex-col min-h-0 lg:overflow-hidden">
+                    <div class="flex border-b border-rpg-wood shrink-0 bg-rpg-inset/50">
+                        <button
+                            v-if="fightState"
+                            type="button"
+                            class="flex-1 py-2.5 font-display text-[11px] tracking-widest uppercase border-b-2 transition-colors"
+                            :class="rightTab === 'log'
+                                ? 'text-rpg-gold border-rpg-gold bg-rpg-gold/5'
+                                : 'text-rpg-muted border-transparent hover:text-rpg-text'"
+                            @click="rightTab = 'log'"
+                        >
+                            Хроника
+                        </button>
+                        <button
+                            type="button"
+                            class="flex-1 py-2.5 font-display text-[11px] tracking-widest uppercase border-b-2 transition-colors"
+                            :class="rightTab === 'chat' || !fightState
+                                ? 'text-rpg-gold border-rpg-gold bg-rpg-gold/5'
+                                : 'text-rpg-muted border-transparent hover:text-rpg-text'"
+                            @click="rightTab = 'chat'"
+                        >
+                            Чат
+                        </button>
                     </div>
 
-                    <div class="md:col-span-1">
+                    <div v-if="fightState" v-show="rightTab === 'log'" class="p-3 flex-1 min-h-0 flex flex-col overflow-hidden">
+                        <FightLog
+                            ref="logRef"
+                            :fightId="fightState.id"
+                            :fightStatus="fightState.status"
+                            :fightNumber="fightState.id"
+                            :participants="fightState.participants || []"
+                            class="!h-full flex-1"
+                        />
+                    </div>
+
+                    <div v-show="rightTab === 'chat' || !fightState" class="flex-1 min-h-0 flex flex-col overflow-hidden">
                         <ChatPanel
                             :character="gameState.character"
                             :location="gameState.location"
                             :currentFight="gameState.currentFight"
                         />
                     </div>
-                </div>
-
+                </aside>
             </div>
         </div>
-    </AuthenticatedLayout>
+    </GameLayout>
 </template>
-
-
-
-
-
-
-

@@ -252,62 +252,68 @@ const dmTargets = computed(() => {
 </script>
 
 <template>
-    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg h-full flex flex-col">
-        <div class="p-4 border-b">
+    <div class="h-full flex flex-col bg-transparent text-rpg-text">
+        <div class="p-3 border-b border-rpg-wood shrink-0">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-bold">Chat</h3>
-                <div class="text-xs text-gray-500">{{ props.character?.name }}</div>
+                <h3 class="font-display text-xs tracking-widest uppercase text-rpg-gold">Связь</h3>
+                <div class="text-[11px] font-mono text-rpg-muted truncate">{{ props.character?.name }}</div>
             </div>
-            <div class="mt-3 flex gap-2 text-xs">
+            <div class="mt-2.5 flex gap-1.5 text-[11px]">
                 <button
-                    class="px-3 py-1 rounded border"
-                    :class="activeTab === 'location' ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-50 text-gray-700'"
+                    class="px-2.5 py-1 rounded-sm border font-medium transition-colors"
+                    :class="activeTab === 'location'
+                        ? 'bg-[#362d24] text-rpg-gold border-rpg-gold-dim'
+                        : 'bg-rpg-inset text-rpg-muted border-rpg-wood hover:text-rpg-text'"
                     @click="openChat('location', locationId)"
                 >
                     Location
-                    <span v-if="unreadFor('location', locationId)" class="ml-1 text-[10px] bg-red-600 text-white px-1.5 rounded">
+                    <span v-if="unreadFor('location', locationId)" class="ml-1 text-[9px] bg-rpg-wax-red text-white px-1 rounded">
                         {{ unreadFor('location', locationId) }}
                     </span>
                 </button>
                 <button
                     v-if="battleId"
-                    class="px-3 py-1 rounded border"
-                    :class="activeTab === 'battle' ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-50 text-gray-700'"
+                    class="px-2.5 py-1 rounded-sm border font-medium transition-colors"
+                    :class="activeTab === 'battle'
+                        ? 'bg-[#362d24] text-rpg-gold border-rpg-gold-dim'
+                        : 'bg-rpg-inset text-rpg-muted border-rpg-wood hover:text-rpg-text'"
                     @click="openChat('battle', battleId)"
                 >
                     Battle
-                    <span v-if="unreadFor('battle', battleId)" class="ml-1 text-[10px] bg-red-600 text-white px-1.5 rounded">
+                    <span v-if="unreadFor('battle', battleId)" class="ml-1 text-[9px] bg-rpg-wax-red text-white px-1 rounded">
                         {{ unreadFor('battle', battleId) }}
                     </span>
                 </button>
                 <button
-                    class="px-3 py-1 rounded border"
-                    :class="activeTab === 'private' ? 'bg-gray-900 text-white border-gray-900' : 'bg-gray-50 text-gray-700'"
+                    class="px-2.5 py-1 rounded-sm border font-medium transition-colors"
+                    :class="activeTab === 'private'
+                        ? 'bg-[#362d24] text-rpg-gold border-rpg-gold-dim'
+                        : 'bg-rpg-inset text-rpg-muted border-rpg-wood hover:text-rpg-text'"
                     @click="activeTab = 'private'"
                 >
                     DMs
-                    <span v-if="Object.keys(unread).some(k => k.startsWith('private:') && unread[k])" class="ml-1 text-[10px] bg-red-600 text-white px-1.5 rounded">
+                    <span v-if="Object.keys(unread).some(k => k.startsWith('private:') && unread[k])" class="ml-1 text-[9px] bg-rpg-wax-red text-white px-1 rounded">
                         !
                     </span>
                 </button>
             </div>
         </div>
 
-        <div ref="messageList" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div ref="messageList" class="flex-1 overflow-y-auto rpg-scrollbar p-3 space-y-3 min-h-0">
             <div v-if="activeTab === 'private'" class="space-y-3">
                 <div>
-                    <div class="text-xs text-gray-500 uppercase tracking-wider">Dialogs</div>
-                    <div v-if="privateChats.length === 0" class="text-sm text-gray-500 mt-2">No private chats yet.</div>
-                    <div v-else class="space-y-2 mt-2">
+                    <div class="text-[10px] text-rpg-dim uppercase tracking-widest">Dialogs</div>
+                    <div v-if="privateChats.length === 0" class="text-xs text-rpg-muted italic mt-1.5">No private chats yet.</div>
+                    <div v-else class="space-y-1.5 mt-1.5">
                         <button
                             v-for="chat in privateChats"
                             :key="chat.chat_id"
-                            class="w-full text-left p-2 border rounded hover:bg-gray-50"
+                            class="w-full text-left p-2 bg-rpg-inset border border-rpg-wood rounded-sm hover:border-rpg-gold-dim transition-colors"
                             @click="openChat('private', chat.participant.id)"
                         >
                             <div class="flex justify-between items-center">
-                                <span class="font-medium text-sm">{{ chat.participant.name }}</span>
-                                <span v-if="unreadFor('private', chat.participant.id, chat.chat_id)" class="text-[10px] bg-red-600 text-white px-1.5 rounded">
+                                <span class="font-medium text-xs text-rpg-text">{{ chat.participant.name }}</span>
+                                <span v-if="unreadFor('private', chat.participant.id, chat.chat_id)" class="text-[9px] bg-rpg-wax-red text-white px-1.5 rounded">
                                     {{ unreadFor('private', chat.participant.id, chat.chat_id) }}
                                 </span>
                             </div>
@@ -315,56 +321,76 @@ const dmTargets = computed(() => {
                     </div>
                 </div>
 
-                <div class="pt-3 border-t">
-                    <div class="text-xs text-gray-500 uppercase tracking-wider mb-2">Start DM</div>
-                    <div class="flex gap-2">
-                        <select v-model="dmTargetId" class="flex-1 border rounded text-sm px-2 py-1">
+                <div class="pt-3 border-t border-rpg-wood">
+                    <div class="text-[10px] text-rpg-dim uppercase tracking-widest mb-1.5">Start DM</div>
+                    <div class="flex gap-1.5">
+                        <select v-model="dmTargetId" class="flex-1 bg-rpg-inset border border-rpg-wood text-rpg-text rounded-sm text-xs px-2 py-1 focus:border-rpg-gold focus:ring-rpg-gold/30">
                             <option value="">Select player</option>
                             <option v-for="p in dmTargets" :key="p.id" :value="p.id">
                                 {{ p.name }}
                             </option>
                         </select>
-                        <button @click="startDm" class="px-3 py-1 bg-gray-900 text-white text-xs rounded">Open</button>
+                        <button @click="startDm" class="rpg-btn px-2.5 py-1 text-[11px] font-semibold">Open</button>
                     </div>
                 </div>
 
-                <div v-if="activeChat.type === 'private' && activeChat.contextId" class="pt-3 border-t space-y-2">
-                    <div v-if="messages.length === 0" class="text-sm text-gray-500">No messages yet.</div>
-                    <div v-for="msg in messages" :key="msg.id + '-' + msg.created_at" class="text-sm">
-                        <span class="font-semibold">{{ participants.find(p => p.id === msg.sender_id)?.name || 'Unknown' }}</span>:
-                        <span class="text-gray-700">{{ msg.message }}</span>
-                        <span class="text-[10px] text-gray-400 ml-2">{{ new Date(msg.created_at).toLocaleTimeString() }}</span>
+                <div v-if="activeChat.type === 'private' && activeChat.contextId" class="pt-3 border-t border-rpg-wood space-y-1.5">
+                    <div v-if="messages.length === 0" class="text-xs text-rpg-muted italic">No messages yet.</div>
+                    <div
+                        v-for="msg in messages"
+                        :key="msg.id + '-' + msg.created_at"
+                        class="text-xs bg-rpg-inset border-l-2 border-rpg-gold-dim px-2.5 py-1.5 rounded-sm"
+                    >
+                        <span class="font-semibold text-rpg-gold">{{ participants.find(p => p.id === msg.sender_id)?.name || 'Unknown' }}:</span>
+                        <span class="text-rpg-text ml-1">{{ msg.message }}</span>
+                        <span class="text-[9px] font-mono text-rpg-dim ml-1.5">{{ new Date(msg.created_at).toLocaleTimeString() }}</span>
                     </div>
                 </div>
             </div>
 
-            <div v-else class="space-y-2">
-                <div v-if="messages.length === 0" class="text-sm text-gray-500">No messages yet.</div>
-                <div v-for="msg in messages" :key="msg.id + '-' + msg.created_at" class="text-sm">
-                    <span class="font-semibold">{{ participants.find(p => p.id == msg.sender_id)?.name || 'Unknown' }}</span>:
-                    <span class="text-gray-700">{{ msg.message }}</span>
-                    <span class="text-[10px] text-gray-400 ml-2">{{ new Date(msg.created_at).toLocaleTimeString() }}</span>
+            <div v-else class="space-y-1.5">
+                <div v-if="messages.length === 0" class="text-xs text-rpg-muted italic">No messages yet.</div>
+                <div
+                    v-for="msg in messages"
+                    :key="msg.id + '-' + msg.created_at"
+                    class="text-xs bg-rpg-inset border-l-2 border-rpg-wood px-2.5 py-1.5 rounded-sm"
+                >
+                    <span class="font-semibold text-rpg-gold">{{ participants.find(p => p.id == msg.sender_id)?.name || 'Unknown' }}:</span>
+                    <span class="text-rpg-text ml-1">{{ msg.message }}</span>
+                    <span class="text-[9px] font-mono text-rpg-dim ml-1.5">{{ new Date(msg.created_at).toLocaleTimeString() }}</span>
                 </div>
             </div>
         </div>
 
-        <div class="p-4 border-t" v-if="activeTab !== 'private'">
-            <div class="text-xs text-gray-500 uppercase tracking-wider mb-2">Participants</div>
-            <div class="flex flex-wrap gap-2 mb-3">
-                <span v-for="p in participants" :key="p.id" class="text-xs bg-gray-100 px-2 py-1 rounded">
+        <div class="p-3 border-t border-rpg-wood shrink-0" v-if="activeTab !== 'private'">
+            <div class="text-[10px] text-rpg-dim uppercase tracking-widest mb-1.5">Participants</div>
+            <div class="flex flex-wrap gap-1 mb-2.5">
+                <span v-for="p in participants" :key="p.id" class="text-[10px] bg-rpg-card border border-rpg-wood px-2 py-0.5 rounded-sm text-rpg-muted">
                     {{ p.name }}
                 </span>
             </div>
-            <div class="flex gap-2">
-                <input v-model="newMessage" type="text" class="flex-1 border rounded px-2 py-1 text-sm" placeholder="Type a message..." @keyup.enter="sendMessage" />
-                <button @click="sendMessage" class="px-3 py-1 bg-gray-900 text-white text-sm rounded">Send</button>
+            <div class="flex gap-1.5">
+                <input
+                    v-model="newMessage"
+                    type="text"
+                    class="flex-1 bg-rpg-inset border border-rpg-wood text-rpg-text rounded-sm px-2.5 py-1.5 text-xs focus:border-rpg-gold focus:ring-rpg-gold/30"
+                    placeholder="Type a message..."
+                    @keyup.enter="sendMessage"
+                />
+                <button @click="sendMessage" class="rpg-btn px-3 py-1.5 text-xs font-semibold">Send</button>
             </div>
         </div>
 
-        <div class="p-4 border-t" v-else>
-            <div v-if="activeChat.type === 'private' && activeChat.contextId" class="flex gap-2">
-                <input v-model="newMessage" type="text" class="flex-1 border rounded px-2 py-1 text-sm" placeholder="Type a message..." @keyup.enter="sendMessage" />
-                <button @click="sendMessage" class="px-3 py-1 bg-gray-900 text-white text-sm rounded">Send</button>
+        <div class="p-3 border-t border-rpg-wood shrink-0" v-else>
+            <div v-if="activeChat.type === 'private' && activeChat.contextId" class="flex gap-1.5">
+                <input
+                    v-model="newMessage"
+                    type="text"
+                    class="flex-1 bg-rpg-inset border border-rpg-wood text-rpg-text rounded-sm px-2.5 py-1.5 text-xs focus:border-rpg-gold focus:ring-rpg-gold/30"
+                    placeholder="Type a message..."
+                    @keyup.enter="sendMessage"
+                />
+                <button @click="sendMessage" class="rpg-btn px-3 py-1.5 text-xs font-semibold">Send</button>
             </div>
         </div>
     </div>
